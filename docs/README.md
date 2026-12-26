@@ -12,9 +12,9 @@ The setup pages run these same Python tools in your browser (Pyodide), so both g
 python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 ```
 
-POD Go 2.50 (NAM and Model-knob names by default; add `--edition`, `--snapshots6`, `--hidden-blocks`, or
+POD Go 2.50 (NAM and Model-knob names by default; add `--splash`, `--snapshots6`, `--hidden-blocks`, or
 `--no-model-names` to leave the names out). Output names are `PG250_` and the features, e.g.
-`PG250_NAM-ED-NAMES-6SNAP-FX5.hxf`; all 17, with MD5s, in [POD_GO.md](../POD_GO.md#every-build):
+`PG250_NAM-SPLASH-NAMES-6SNAP-FX5.hxf`; all 17, with MD5s, in [POD_GO.md](../POD_GO.md#every-build):
 
 ```bash
 .venv/bin/python podgo/build_podgo.py POD_Go_v2.50.0_0x6e984472.hxf
@@ -84,7 +84,7 @@ The port in detail: [PODGO_PORT_MAP.md](PODGO_PORT_MAP.md).
 | `build.py`, `tools/` | the HX build (from upstream), shared firmware tools (`l6ia.py`, `hxf.py`, `patch_amp.py`, `effects.py`), the RAM loader |
 | `tools/sharc/`, `src/` | the NAM kernel for the SHARC DSP and its simulator check |
 | `templates/` | POD Go preset templates |
-| `art/` | the ToneShift Edition lettering (drawn over your own boot screen) |
+| `art/` | Splash: ToneShift's lettering (drawn over your own boot screen) |
 | `tests/` | `pytest`; builds from stock files need `PODGO_HXF`, `HX_EFFECTS_HXF`, `HX_STOMP_HXF` set to your copies |
 | `docs/research/` | research notes, measurements and investigations ([index](research/README.md)) |
 

@@ -34,7 +34,7 @@ I hashed the MD5s below from the files on disk today.
 | # | Mod | Device / stock file (MD5) | Build script | Output name today | Pinned MD5 | Where the pin lives | Tested | Lives in |
 |---|---|---|---|---|---|---|---|---|
 | P1 | **NAM A2 Lite** (Elektrik's place) | POD Go 2.50, `POD_Go_v2.50.0_0x6e984472.hxf` (`e0ea3e1e…`) | `podgo/build_podgo.py` (+ browser worker) | `POD_Go_v2.50.0_NAM.hxf` | `61920a6c…` | build_podgo.py + firmware-worker.js | Installed on a unit (Nov) | repo, public |
-| P2 | + **ToneShift Edition** (boot screens) | POD Go 2.50 | `--edition` | `…_NAM_TS.hxf` | `70cfd341…` | both | Installed | repo, public |
+| P2 | + **Splash** (boot screens) | POD Go 2.50 | `--splash` | `…_NAM_TS.hxf` | `70cfd341…` | both | Installed | repo, public |
 | P3 | + **Model-knob names** (default on) | POD Go 2.50 | default (`--no-model-names` turns it off) | `…_Names.hxf` | `82c4cb95…` / TS `5d1d4ffa…` | both | Installed | repo, public |
 | P4 | + **Six snapshots + hybrid mode** | POD Go 2.50 | `--snapshots6` | `…_6Snap.hxf` | 4 combos, e.g. TS+Names `bf170727…` | both (`BUILT_MD5_SNAP6`) | TS+Names installed (12-10 build); 12-13 names fix ran from RAM, **unit runs bf170727** | repo, local commits |
 | P5 | **Six snapshots only** (no NAM) | POD Go 2.50 | `podgo/snapshots6.py` | `POD_Go_v2.50.0_6Snap.hxf` | `8b430a28…` | snapshots6.py + worker | Setup page says "tested on a POD Go" (same code as P4) | repo |
@@ -129,7 +129,7 @@ Key: **U** = tested on a unit · **R** = RAM run only · **O** = offline / app t
 4. H3: the four hidden effects have no tag bit, and the app doesn't list them.
 5. H1 (the public HX Effects NAM build) carries the stock tag, so the app can't tell it from stock. Every HX Effects build shows NAM as Xenomorph Fuzz.
 6. S1 (Stomp NAM, upstream) is unknown to the app. The Stomp itself is untested.
-7. POD Go builds have no build tag. The app infers six snapshots and FX5 by probing the edit buffer, and it can't infer NAM, names or Edition at all.
+7. POD Go builds have no build tag. The app infers six snapshots and FX5 by probing the edit buffer, and it can't infer NAM, names or Splash at all.
 8. Tools in the USB audio images are untagged. That's fine while they stay research.
 
 ---
@@ -147,7 +147,7 @@ Key: **U** = tested on a unit · **R** = RAM run only · **O** = offline / app t
 
 | Device | Features (order of application) | Defaults |
 |---|---|---|
-| POD Go 2.50 | `nam` → `edition` → `names` → `snap6` → `fx5` (`snap6` alone = six-snapshot-only build) | nam + names |
+| POD Go 2.50 | `nam` → `splash` → `names` → `snap6` → `fx5` (`snap6` alone = six-snapshot-only build) | nam + names |
 | HX Effects 3.80.0 | `nam` → `amps` → `preamps` → `cabs` → `extras` → tag | nam |
 | HX Stomp / XL 3.80.0 | `nam` | nam |
 | Helix Floor 3.80 | (none yet; `extras` = HX Room later) | — |
@@ -215,7 +215,7 @@ Proposed now: P1–P3, P4 (TS+Names), H1 and H2 are **Tested**. P4's other combo
    from the owner's POD Go Wireless, HX-Companion's buildTag() returns it. Still to do: pick the bits, find which copy
    the presets come from (a RAM run), then pin and install-test every tagged POD Go build.
    DONE 2026-12-20: a RAM run with a different marker in each copy showed the presets take the plain copy (0xa69e9).
-   Bits (builds.json tags.podgo): 1 NAM, 16 the five extra effects, 32 six snapshots, 64 capture names, 128 Edition.
+   Bits (builds.json tags.podgo): 1 NAM, 16 the five extra effects, 32 six snapshots, 64 capture names, 128 Splash.
    build_podgo.py and snapshots6.py tag every build (tools/podgo_tag.py); all 17 pins are new (old MD5s kept as
    untagged_md5). The tagged build is the untagged one with only that string changed (retagging bf170727 gives
    79310b77). Labels carried over from the untagged builds. HX-Companion (live.js podTag) reads the bits first.

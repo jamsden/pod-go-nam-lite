@@ -30,6 +30,10 @@ Major changes, newest first. The repository has no version numbers, so each entr
   reconnects throughout: no faults. That was from the pedal's memory; the installable file is the same apart from its tag.
 - Without the option, every build is the same file as before.
 
+**The POD Go's ToneShift Edition is now called Splash**, because that is what it is: a splash screen. The tick box, the feature
+pill, `build_podgo.py --splash` and the file names (`PG250_NAM-SPLASH-...` instead of `PG250_NAM-ED-...`) all say so. The
+files are the same byte for byte, so nobody has to install anything again. `--edition` still works. Entries below keep the old name.
+
 **The untagged HX Effects build is gone:** `build.py` with no option now makes `HXE380_NAM.hxf`, the same file as the
 page, so HX-Companion always knows NAM is installed. `--tag` is still accepted.
 

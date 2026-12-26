@@ -20,7 +20,7 @@ It lacks only a Table 1 row (preset id and DSP cost) and a menu item. Only Entry
   last); their pointers and counts change. Nothing in the app uses SDRAM above its code, and the bootloader
   allows the segment up to 0x29f00000 (docs/research/SNAPSHOTS_6.md). The old lists stay where they were.
 
-Ran on a POD Go Wireless from RAM (2026-12-16, on the --edition --snapshots6 build): all five play, every knob
+Ran on a POD Go Wireless from RAM (2026-12-16, on the --splash --snapshots6 build): all five play, every knob
 works, presets keep them, and the stock blocks (Legacy ones included) still work. POD Go Edit does not know the
 five models. docs/PODGO_PORT_MAP.md "Hidden blocks".
 """

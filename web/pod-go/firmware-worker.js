@@ -4,7 +4,7 @@
 // desktop build calls), l6ia_verify.py and hxf.py pack. The result's MD5 is compared with the build the
 // project tested (build_podgo.BUILT_MD5): a match means these are the very bytes that ran on a POD Go.
 //
-// Messages in:  { stock: ArrayBuffer, edition: bool, names: bool, snap6: bool, hidden: bool, vu: bool }   (names: the Model knob shows the IR's name,
+// Messages in:  { stock: ArrayBuffer, splash: bool, names: bool, snap6: bool, hidden: bool, vu: bool }   (names: the Model knob shows the IR's name,
 //   podgo/model_names.py; snap6: hold MODE for six snapshots, podgo/snapshots6.py;
 //   vu: the level meters for HX-Companion, podgo/vu.py, always with names)
 //               { stock: ArrayBuffer, hxfx: true, stomp: ArrayBuffer | null, snap6: bool }   NAM A2 Lite for the HX Effects 3.80.0
@@ -16,7 +16,7 @@
 //                 the file's MD5 says which. The kernel arguments and steps are read from build.py itself, the output name
 //                 and pin from builds.json. A RAM run plan can follow, as for the POD Go.
 //               { stock: ArrayBuffer, only6: true }   six snapshots on stock 2.50, no NAM (snapshots6.make_image)
-//   (edition: the ToneShift Edition boot screens, art/nam-a2-edition/,
+//   (splash: the ToneShift splash screens, art/toneshift-splash/,
 //                                                       drawn over the boot screens of the user's own file)
 //               { plan: true, installed: ArrayBuffer | null }   after a build: the RAM run of the built file
 //                 (tools/hxf_ram.py plan) against what the POD Go has installed: stock 2.50 (null) or
@@ -33,19 +33,19 @@ var STOCK_MD5 = "e0ea3e1ed32f0f353b79f6ad39631838";
 var BUILT_MD5 = "45f2b8ba63c325d101ce100b5faa2313";
 var KERNEL_ARGS = ["--mid-sweep", "--podgo", "--plexi", "--static-sdram", "--block32"];
 var OUT_NAME = "PG250_NAM.hxf";
-var BUILT_MD5_EDITION = "97e5bd337fbbfa1b37839c7ecc63dd13";
-var OUT_NAME_EDITION = "PG250_NAM-ED.hxf";
+var BUILT_MD5_SPLASH = "97e5bd337fbbfa1b37839c7ecc63dd13";
+var OUT_NAME_SPLASH = "PG250_NAM-SPLASH.hxf";
 var BUILT_MD5_NAMES = "69b2fb668f950322710a5ec56acd10dc";
-var BUILT_MD5_EDITION_NAMES = "d49085a90cf480ba2338cef33bf64890";
-// --snapshots6: "edition,names" -> MD5 (build_podgo.BUILT_MD5_SNAP6)
+var BUILT_MD5_SPLASH_NAMES = "d49085a90cf480ba2338cef33bf64890";
+// --snapshots6: "splash,names" -> MD5 (build_podgo.BUILT_MD5_SNAP6)
 var BUILT_MD5_SNAP6 = {"false,false": "c5e9b06fd573e1c3c74c04cecc11652f", "true,false": "68f5aea88374faf331fd18eff4d1b50a",
   "false,true": "4a6380767b441211605b3e7cd0bb6d6f", "true,true": "79310b77a1ee0eb590b718ca8982d5b4"};
-// --hidden-blocks: "edition,names,snap6" -> MD5 (build_podgo.BUILT_MD5_HIDDEN)
+// --hidden-blocks: "splash,names,snap6" -> MD5 (build_podgo.BUILT_MD5_HIDDEN)
 var BUILT_MD5_HIDDEN = {"false,true,false": "3f840e93cfc045fb937d839089df5961", "false,true,true": "d69c184594e485f58524f5a191fd68a6",
   "false,false,false": "fc097cf8215e95fdf92208372c418c9b", "false,false,true": "700603836e867a0f8eca2fbc8210529a",
   "true,true,false": "e8e2480682278058867734b249fe2f68", "true,true,true": "9aa41c86f386fb9e71e4dce7d72e8b05",
   "true,false,false": "074c3cd49276e174b719cfc178329c8a", "true,false,true": "b08a653241aa6c119d3f057c726af798"};
-// --vu: "edition,snap6,hidden" -> MD5 (build_podgo.BUILT_MD5_VU), always with names
+// --vu: "splash,snap6,hidden" -> MD5 (build_podgo.BUILT_MD5_VU), always with names
 var BUILT_MD5_VU = {"false,false,false": "c38a50ec8e6404074e1263f117ffa73d", "true,false,false": "b12cfe44449d4d46dd4f40764ef89e05",
   "false,true,false": "679753d4f15166336552c7d931ad9f1e", "true,true,false": "29809bd96e5578a2ecfb8fc96daaf128",
   "false,false,true": "776b0254e5b525fd2a1ddf6259871b27", "true,false,true": "8632295beb90853ce23d61d72766ac05",
@@ -58,7 +58,7 @@ var BUILT_MD5_ONLY6 = "e7000fe0b8a92e862488f0b347787b41";
 // tests/test_podgo_build.py keeps these equal to build.py and tools/effects.py.
 var HXFX_STOCK_MD5 = "7c2ebdf1bffb6bcc5f89dda97f91e40c";
 var HXFX_KERNEL_ARGS = ["--mid-sweep", "--effects"];
-var EDITION_SOURCES = ["podgo/splash.py", "art/nam-a2-edition/wired.png", "art/nam-a2-edition/wireless.png"];
+var SPLASH_SOURCES = ["podgo/splash.py", "art/toneshift-splash/wired.png", "art/toneshift-splash/wireless.png"];
 
 // What the build needs, relative to the repository root.
 var SOURCES = [
@@ -116,13 +116,13 @@ var DRIVER = [
   "        if e.code not in (None, 0):",
   "            raise RuntimeError(out.getvalue() + str(e.code))",
   "    return out.getvalue()",
-  "def make(edition=False, names=False, snap6=False, hidden=False, vu=False):",
+  "def make(splash=False, names=False, snap6=False, hidden=False, vu=False):",
   "    import build_podgo, patch_amp",
   "    out = io.StringIO()",
   "    with contextlib.redirect_stdout(out):",
   "        data, _ = patch_amp.load_l6ia_from_any('/repo/build/stock.hxf')",
   "        image = build_podgo.make_image(data, open('/repo/build/nam_lite.asm').read(),",
-  "                                       splashes=build_podgo.EDITION if edition else None, model_names=names,",
+  "                                       splashes=build_podgo.SPLASH if splash else None, model_names=names,",
   "                                       snapshots6=snap6, hidden_blocks=hidden, vu=vu)",
   "    open('/repo/build/nam_lite.l6ia', 'wb').write(image)",
   "    return out.getvalue()",
@@ -136,7 +136,7 @@ var DRIVER = [
   "    return out.getvalue()",
 ].join("\n");
 
-var py = null, editionLoaded = false, built = null;   // built: the last build's file name in /repo/build
+var py = null, splashLoaded = false, built = null;   // built: the last build's file name in /repo/build
 
 function post(msg, transfer) { self.postMessage(msg, transfer || []); }
 function progress(step, of, text) { post({ type: "progress", step: step, of: of, text: text }); }
@@ -152,7 +152,7 @@ async function boot() {
     if (!r.ok) throw new Error("Could not load " + path + " (" + r.status + ").");
     return [path, new Uint8Array(await r.arrayBuffer())];
   }));
-  ["/repo", "/repo/tools", "/repo/tools/sharc", "/repo/tools/ramboot", "/repo/tools/snap6fx", "/repo/podgo", "/repo/podgo/snap6", "/repo/podgo/vu", "/repo/build", "/repo/art", "/repo/art/nam-a2-edition"].forEach(function (d) {
+  ["/repo", "/repo/tools", "/repo/tools/sharc", "/repo/tools/ramboot", "/repo/tools/snap6fx", "/repo/podgo", "/repo/podgo/snap6", "/repo/podgo/vu", "/repo/build", "/repo/art", "/repo/art/toneshift-splash"].forEach(function (d) {
     try { p.FS.mkdir(d); } catch (e) { /* exists */ }
   });
   files.forEach(function (f) { p.FS.writeFile("/repo/" + f[0], f[1]); });
@@ -161,32 +161,32 @@ async function boot() {
   return p;
 }
 
-async function loadEdition(p) {
-  if (editionLoaded) return;
+async function loadSplash(p) {
+  if (splashLoaded) return;
   await p.loadPackage("pillow");
   var root = new URL("../../", self.location.href).href;
-  for (var i = 0; i < EDITION_SOURCES.length; i++) {
-    var r = await fetch(root + EDITION_SOURCES[i], { cache: "no-cache" });
-    if (!r.ok) throw new Error("Could not load " + EDITION_SOURCES[i] + " (" + r.status + ").");
-    p.FS.writeFile("/repo/" + EDITION_SOURCES[i], new Uint8Array(await r.arrayBuffer()));
+  for (var i = 0; i < SPLASH_SOURCES.length; i++) {
+    var r = await fetch(root + SPLASH_SOURCES[i], { cache: "no-cache" });
+    if (!r.ok) throw new Error("Could not load " + SPLASH_SOURCES[i] + " (" + r.status + ").");
+    p.FS.writeFile("/repo/" + SPLASH_SOURCES[i], new Uint8Array(await r.arrayBuffer()));
   }
-  editionLoaded = true;
+  splashLoaded = true;
 }
 
-async function build(stock, edition, names, snap6, only6, hxfx, hidden, stomp, stompfw, vu) {
+async function build(stock, splash, names, snap6, only6, hxfx, hidden, stomp, stompfw, vu) {
   if (stompfw) return buildStomp(stock);
   if (hxfx) return buildHxfx(stock, stomp, snap6);
   var of = only6 ? 5 : 6;
   // short names, as podgo/build_podgo.py out_name(): PG250_ then the features
-  var outName = "PG250_" + ["NAM"].concat(edition ? ["ED"] : [], names ? ["NAMES"] : [], snap6 ? ["6SNAP"] : [], hidden && !only6 ? ["FX5"] : [], vu && !only6 ? ["VU"] : []).join("-") + ".hxf";
-  var pinnedMd5 = names ? (edition ? BUILT_MD5_EDITION_NAMES : BUILT_MD5_NAMES) : (edition ? BUILT_MD5_EDITION : BUILT_MD5);
-  if (snap6) pinnedMd5 = BUILT_MD5_SNAP6[!!edition + "," + !!names];
-  if (hidden) pinnedMd5 = BUILT_MD5_HIDDEN[!!edition + "," + !!names + "," + !!snap6];
-  if (vu) pinnedMd5 = names ? BUILT_MD5_VU[!!edition + "," + !!snap6 + "," + !!hidden] : null;
-  if (only6) { edition = names = hidden = vu = false; snap6 = true; outName = OUT_NAME_ONLY6; pinnedMd5 = BUILT_MD5_ONLY6; }
+  var outName = "PG250_" + ["NAM"].concat(splash ? ["SPLASH"] : [], names ? ["NAMES"] : [], snap6 ? ["6SNAP"] : [], hidden && !only6 ? ["FX5"] : [], vu && !only6 ? ["VU"] : []).join("-") + ".hxf";
+  var pinnedMd5 = names ? (splash ? BUILT_MD5_SPLASH_NAMES : BUILT_MD5_NAMES) : (splash ? BUILT_MD5_SPLASH : BUILT_MD5);
+  if (snap6) pinnedMd5 = BUILT_MD5_SNAP6[!!splash + "," + !!names];
+  if (hidden) pinnedMd5 = BUILT_MD5_HIDDEN[!!splash + "," + !!names + "," + !!snap6];
+  if (vu) pinnedMd5 = names ? BUILT_MD5_VU[!!splash + "," + !!snap6 + "," + !!hidden] : null;
+  if (only6) { splash = names = hidden = vu = false; snap6 = true; outName = OUT_NAME_ONLY6; pinnedMd5 = BUILT_MD5_ONLY6; }
   progress(1, of, "Loading the build tools (about 15 MB, once)…");
   var p = await boot();
-  if (edition) await loadEdition(p);
+  if (splash) await loadSplash(p);
 
   if (built) { try { p.FS.unlink("/repo/build/" + built); } catch (e) { /* gone */ } built = null; }
   progress(2, of, "Checking your firmware file…");
@@ -217,7 +217,7 @@ async function build(stock, edition, names, snap6, only6, hxfx, hidden, stomp, s
       step(n++, "Building the NAM kernel…", ["tools/sharc/nam_multi.py"].concat(KERNEL_ARGS, ["-o", "build/nam_lite.asm"]));
       progress(n++, of, "Adding NAM A2 Lite to the model list…");
       post({ type: "log", text: "$ build_podgo.make_image\n" });
-      post({ type: "log", text: make(!!edition, !!names, !!snap6, !!hidden, !!vu) });
+      post({ type: "log", text: make(!!splash, !!names, !!snap6, !!hidden, !!vu) });
     }
     var report = step(n++, "Checking every checksum…", ["tools/l6ia_verify.py", "build/nam_lite.l6ia"]);
     if (report.indexOf("ALL OK") < 0) throw new Error("The built image failed its checksum check.");
@@ -233,7 +233,7 @@ async function build(stock, edition, names, snap6, only6, hxfx, hidden, stomp, s
     try { p.FS.unlink("/repo/build/" + f); } catch (e) { /* gone */ }
   });
   var buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
-  post({ type: "done", file: outName, bytes: buf, md5: outMd5, pinned: outMd5 === pinnedMd5, edition: !!edition, names: !!names, snap6: !!snap6, only6: !!only6, hidden: !!hidden, vu: !!vu }, [buf]);
+  post({ type: "done", file: outName, bytes: buf, md5: outMd5, pinned: outMd5 === pinnedMd5, splash: !!splash, names: !!names, snap6: !!snap6, only6: !!only6, hidden: !!hidden, vu: !!vu }, [buf]);
 }
 
 // NAM A2 Lite for the HX Effects 3.80.0: build.py's steps for that unit (no simulator check, as above).
@@ -390,7 +390,7 @@ self.onmessage = function (e) {
     });
     return;
   }
-  build(e.data.stock, e.data.edition, e.data.names, e.data.snap6, e.data.only6, e.data.hxfx, e.data.hidden, e.data.stomp, e.data.stompfw, e.data.vu).catch(function (err) {
+  build(e.data.stock, e.data.splash, e.data.names, e.data.snap6, e.data.only6, e.data.hxfx, e.data.hidden, e.data.stomp, e.data.stompfw, e.data.vu).catch(function (err) {
     post({ type: "error", text: err && err.message ? err.message : String(err) });
   });
 };

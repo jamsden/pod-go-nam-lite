@@ -22,12 +22,12 @@ def test_md5s_and_options_match():
     assert js_value('BUILT_MD5') == build_podgo.BUILT_MD5
     assert js_value('KERNEL_ARGS') == build_podgo.KERNEL_ARGS
     assert js_value('OUT_NAME') == build_podgo.OUT_NAME
-    assert js_value('BUILT_MD5_EDITION') == build_podgo.BUILT_MD5_EDITION
-    assert js_value('OUT_NAME_EDITION') == build_podgo.OUT_NAME_EDITION
+    assert js_value('BUILT_MD5_SPLASH') == build_podgo.BUILT_MD5_SPLASH
+    assert js_value('OUT_NAME_SPLASH') == build_podgo.OUT_NAME_SPLASH
     assert js_value('BUILT_MD5_NAMES') == build_podgo.BUILT_MD5_NAMES
-    assert js_value('BUILT_MD5_EDITION_NAMES') == build_podgo.BUILT_MD5_EDITION_NAMES
-    assert build_podgo.out_name(True, True) == 'PG250_NAM-ED-NAMES.hxf'
-    assert build_podgo.out_name(True, True, True) == 'PG250_NAM-ED-NAMES-6SNAP.hxf'
+    assert js_value('BUILT_MD5_SPLASH_NAMES') == build_podgo.BUILT_MD5_SPLASH_NAMES
+    assert build_podgo.out_name(True, True) == 'PG250_NAM-SPLASH-NAMES.hxf'
+    assert build_podgo.out_name(True, True, True) == 'PG250_NAM-SPLASH-NAMES-6SNAP.hxf'
     import snapshots6
     assert js_value('OUT_NAME_ONLY6') == snapshots6.OUT_NAME
     assert js_value('BUILT_MD5_ONLY6') == snapshots6.BUILT_MD5
@@ -39,10 +39,10 @@ def test_md5s_and_options_match():
     vu = js_value('BUILT_MD5_VU')
     assert {tuple(k == 'true' for k in key.split(',')): v for key, v in vu.items()} == build_podgo.BUILT_MD5_VU
     assert len(set(build_podgo.BUILT_MD5_VU.values())) == 8 and None not in build_podgo.BUILT_MD5_VU.values()
-    assert build_podgo.out_name(True, True, True, True) == 'PG250_NAM-ED-NAMES-6SNAP-FX5.hxf'
-    for path in js_value('EDITION_SOURCES'):
+    assert build_podgo.out_name(True, True, True, True) == 'PG250_NAM-SPLASH-NAMES-6SNAP-FX5.hxf'
+    for path in js_value('SPLASH_SOURCES'):
         assert os.path.exists(os.path.join(ROOT, path)), path
-    assert {os.path.relpath(v[1], ROOT) for v in build_podgo.EDITION.values()} <= set(js_value('EDITION_SOURCES'))
+    assert {os.path.relpath(v[1], ROOT) for v in build_podgo.SPLASH.values()} <= set(js_value('SPLASH_SOURCES'))
 
 
 def test_sources_exist_and_cover_the_imports():
@@ -96,3 +96,10 @@ def test_stomp_page_reads_build_py():
         assert build.STEPS[build.UNIT[device]]
         page = open(os.path.join(ROOT, 'web', 'hx-stomp', 'index.html')).read()
         assert pin['md5'] in page and pin['out'] in page
+
+
+def test_splash_option():
+    f = build_podgo.splash_args
+    assert f(['s.hxf', '--splash']) == f(['s.hxf', '--splash', '--snapshots6']) == f(['s.hxf', '--edition']) == (True, {})
+    assert f(['s.hxf']) == (False, {})
+    assert f(['s.hxf', '--splash', 'a.png', '--splash-wireless', 'b.png']) == (False, {'Splash': 'a.png', 'Splash_Wireless': 'b.png'})

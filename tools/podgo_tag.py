@@ -6,7 +6,7 @@ which is how HX-Companion tells what a build adds. Entry 0 holds that string thr
 lines and once on its own; the presets take the one on its own (a RAM run on 2026-12-20 with a different marker in
 each copy). Only that copy changes; the string keeps its length, so nothing moves.
 
-    python3 tools/podgo_tag.py IN.hxf OUT.hxf nam,snap6,names,edition[,fx5] [--donor POD_Go_v2.50.0_0x6e984472.hxf]
+    python3 tools/podgo_tag.py IN.hxf OUT.hxf nam,snap6,names,splash[,fx5] [--donor POD_Go_v2.50.0_0x6e984472.hxf]
 """
 import os
 import sys

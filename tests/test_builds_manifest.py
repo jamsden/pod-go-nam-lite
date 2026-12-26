@@ -42,13 +42,13 @@ def test_podgo_names_follow_the_options():
         f = set(b['features'])
         if 'nam' not in f:
             continue
-        assert b['out'] == bp.out_name('edition' in f, 'names' in f, 'snap6' in f, 'fx5' in f, 'vu' in f), b
-        assert b['md5'] == bp.pinned_md5('edition' in f, 'names' in f, 'snap6' in f, 'fx5' in f, 'vu' in f), b
+        assert b['out'] == bp.out_name('splash' in f, 'names' in f, 'snap6' in f, 'fx5' in f, 'vu' in f), b
+        assert b['md5'] == bp.pinned_md5('splash' in f, 'names' in f, 'snap6' in f, 'fx5' in f, 'vu' in f), b
 
 
 def test_web_builder_pins_are_the_manifest():
     pins = {b['md5'] for b in builds.load()['builds']}
-    for name in ('BUILT_MD5', 'BUILT_MD5_EDITION', 'BUILT_MD5_NAMES', 'BUILT_MD5_EDITION_NAMES', 'BUILT_MD5_ONLY6'):
+    for name in ('BUILT_MD5', 'BUILT_MD5_SPLASH', 'BUILT_MD5_NAMES', 'BUILT_MD5_SPLASH_NAMES', 'BUILT_MD5_ONLY6'):
         assert js_value(name) in pins, name
     for name in ('BUILT_MD5_SNAP6', 'BUILT_MD5_HIDDEN', 'BUILT_MD5_VU'):
         assert set(js_value(name).values()) <= pins, name

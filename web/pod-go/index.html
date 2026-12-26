@@ -78,9 +78,9 @@ td.num { font-family: var(--mono); font-variant-numeric: tabular-nums; white-spa
 .fwstatus.ok { border-left-color: #2f7d4f; } .fwstatus.bad { border-left-color: #b42318; } .fwstatus.work { border-left-color: var(--accent); }
 .opt { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; cursor: pointer; }
 .opt input { margin-top: 4px; accent-color: var(--accent); }
-.edprev { display: grid; gap: 6px; }
-.edprev img { width: 100%; max-width: 480px; aspect-ratio: 480 / 272; background: #0b0b0b; border-radius: 8px; }
-.edprev span { color: var(--muted); font-size: 13px; }
+.splashprev { display: grid; gap: 6px; }
+.splashprev img { width: 100%; max-width: 480px; aspect-ratio: 480 / 272; background: #0b0b0b; border-radius: 8px; }
+.splashprev span { color: var(--muted); font-size: 13px; }
 .s6info { border-left: 3px solid var(--accent); padding: 2px 0 2px 14px; font-size: 14px; color: var(--muted); }
 .s6info p, .s6info ul { margin: 6px 0; }
 .s6info b { color: var(--ink); }
@@ -146,9 +146,9 @@ footer { color: var(--muted); font-size: 14px; display: grid; gap: 8px; border-t
             <label class="opt"><input type="radio" name="fwkind" id="fwkindsix" value="six"> <span><b>Six snapshots only</b>: stock 2.50 with six snapshots and hybrid mode and nothing else (no NAM, Elektrik stays as it was) · <i>experimental</i>: tested on a POD Go</span></label>
           </div>
           <div class="namopts" id="namopts">
-          <label class="opt"><input type="checkbox" id="fwedition"> <span><b>ToneShift Edition</b>: add the boot screen with ToneShift's "NAM A2 Edition" lettering, drawn over your POD Go's own boot screen</span></label>
-          <div class="edprev" id="edprev" hidden><img src="../../art/nam-a2-edition/wireless.png" alt="The ToneShift Edition boot-screen lettering"><span>Shown over the stock POD Go boot screen. The overlay holds only this lettering; your POD Go supplies the rest.</span></div>
-          <label class="opt"><input type="checkbox" id="fwsnap6"> <span><b>Six snapshots and hybrid mode</b>: hold the MODE switch for snapshots 1&ndash;6, or in stomp mode for stomps and snapshots together · <i>tested</i> with the ToneShift Edition (installed on a POD Go Wireless); <i>experimental</i> without it</span></label>
+          <label class="opt"><input type="checkbox" id="fwsplash"> <span><b>Splash</b>: add the boot screen with ToneShift's "NAM A2 Edition" lettering, drawn over your POD Go's own boot screen</span></label>
+          <div class="splashprev" id="splashprev" hidden><img src="../../art/toneshift-splash/wireless.png" alt="The ToneShift splash-screen lettering"><span>Shown over the stock POD Go boot screen. The overlay holds only this lettering; your POD Go supplies the rest.</span></div>
+          <label class="opt"><input type="checkbox" id="fwsnap6"> <span><b>Six snapshots and hybrid mode</b>: hold the MODE switch for snapshots 1&ndash;6, or in stomp mode for stomps and snapshots together · <i>tested</i> with Splash (installed on a POD Go Wireless); <i>experimental</i> without it</span></label>
           <label class="opt"><input type="checkbox" id="fwhidden"> <span><b>Five more effects</b>: Vital Dist and Vital Boost (Distortion), Cosmos Echo (Delay), Nonlinear and Dynamic Bloom (Reverb), which are already in the POD Go's firmware but not in its menus. Added at the end of each list; every stock block stays. POD Go Edit doesn't know them: edit and save presets that use them on the POD Go or with the <a href="companion.html">HX-Companion</a> (0.9.12 or later) · <i>experimental</i>: tested on a POD Go Wireless from RAM</span></label>
           <label class="opt"><input type="checkbox" id="fwvu"> <span><b>VU meters</b>: <a href="companion.html">HX-Companion</a> shows your POD Go's output level on VU meters, and how hard a compressor is working, live over USB. The sound and the POD Go's own screen stay the same · <i>experimental</i>: tested on a POD Go from RAM</span></label>
           </div>
@@ -164,7 +164,7 @@ footer { color: var(--muted); font-size: 14px; display: grid; gap: 8px; border-t
             </ul>
             <p>To copy or move a preset that uses 5 and 6, save it to the new slot on the POD Go itself.</p>
           </div>
-          <div class="yours" role="status"><b>Your build</b><div class="pills" id="yourpills"><span class="pill nam" title="NAM A2 Lite">NAM</span> <span class="pill six" title="Six snapshots" hidden>6 Snaps</span> <span class="pill names" title="Capture names on the Model knob">Names</span> <span class="pill ed" title="ToneShift Edition boot screen" hidden>Edition</span> <span class="pill fx5" title="Five more effects" hidden>5 More FX</span> <span class="pill vu" title="VU meters for HX-Companion" hidden>VU</span></div></div>
+          <div class="yours" role="status"><b>Your build</b><div class="pills" id="yourpills"><span class="pill nam" title="NAM A2 Lite">NAM</span> <span class="pill six" title="Six snapshots" hidden>6 Snaps</span> <span class="pill names" title="Capture names on the Model knob">Names</span> <span class="pill splash" title="ToneShift splash screen" hidden>Splash</span> <span class="pill fx5" title="Five more effects" hidden>5 More FX</span> <span class="pill vu" title="VU meters for HX-Companion" hidden>VU</span></div></div>
           <label class="drop" id="fwdrop" tabindex="0" for="fwpick">
             <strong id="fwdroptitle">Drop POD_Go_v2.50.0_0x6e984472.hxf here</strong>
             <span id="fwdropsize">or click to choose · about 45 MB · it stays on this computer</span>
@@ -290,11 +290,11 @@ footer { color: var(--muted); font-size: 14px; display: grid; gap: 8px; border-t
         save.href = url; save.download = m.file; done.hidden = false;
         var extra = m.names ? " with capture names on the Model knob" : "";
         var opts = [].concat(m.snap6 ? ["six snapshots and hybrid mode"] : [], m.names ? ["capture names on the Model knob"] : [], m.hidden ? ["five more effects"] : [], m.vu ? ["VU meters"] : []);
-        if (m.pinned && (m.hidden || m.vu)) status("ok", "Verified: your POD Go firmware" + (m.edition ? " (ToneShift Edition)" : "") + (opts.length ? " with " + opts.join(", ") : "") + " is ready.", " It is byte for byte the project's build with these options (MD5 " + m.md5 + "), experimental. Download it, then install it with Line 6 Central (step 3).");
+        if (m.pinned && (m.hidden || m.vu)) status("ok", "Verified: your POD Go firmware" + (m.splash ? " (Splash)" : "") + (opts.length ? " with " + opts.join(", ") : "") + " is ready.", " It is byte for byte the project's build with these options (MD5 " + m.md5 + "), experimental. Download it, then install it with Line 6 Central (step 3).");
         else if (m.pinned && m.only6) status("ok", "Verified: your POD Go firmware with six snapshots and hybrid mode (no NAM) is ready.", " It is byte for byte the project's six-snapshot build (MD5 " + m.md5 + "): stock 2.50 with six snapshots, hybrid mode and nothing else, the same six-snapshot code that ran on a POD Go. Download it, then install it with Line 6 Central (step 3).");
-        else if (m.pinned && m.snap6) status("ok", "Verified: your POD Go firmware" + (m.edition ? " (ToneShift Edition)" : "") + " with six snapshots and hybrid mode" + (m.names ? " and capture names on the Model knob" : "") + " is ready.", " It is byte for byte the project's build with these options (MD5 " + m.md5 + "), " + (m.edition ? "the one installed and played on a POD Go Wireless." : "experimental.") + " Download it, then install it with Line 6 Central (step 3).");
-        else if (m.pinned && m.names) status("ok", "Verified: your POD Go firmware" + (m.edition ? " (ToneShift Edition)" : "") + extra + " is ready.", " It is byte for byte the project's build (MD5 " + m.md5 + "): NAM A2 Lite with the capture's slot and name on the Model knob. Download it, then install it with Line 6 Central (step 3).");
-        else if (m.pinned && m.edition) status("ok", "Verified: your POD Go firmware (ToneShift Edition) is ready.", " It is byte for byte the project's ToneShift Edition build (MD5 " + m.md5 + "): the build tested on a POD Go plus the boot screen. Download it, then install it with Line 6 Central (step 3).");
+        else if (m.pinned && m.snap6) status("ok", "Verified: your POD Go firmware" + (m.splash ? " (Splash)" : "") + " with six snapshots and hybrid mode" + (m.names ? " and capture names on the Model knob" : "") + " is ready.", " It is byte for byte the project's build with these options (MD5 " + m.md5 + "), " + (m.splash ? "the one installed and played on a POD Go Wireless." : "experimental.") + " Download it, then install it with Line 6 Central (step 3).");
+        else if (m.pinned && m.names) status("ok", "Verified: your POD Go firmware" + (m.splash ? " (Splash)" : "") + extra + " is ready.", " It is byte for byte the project's build (MD5 " + m.md5 + "): NAM A2 Lite with the capture's slot and name on the Model knob. Download it, then install it with Line 6 Central (step 3).");
+        else if (m.pinned && m.splash) status("ok", "Verified: your POD Go firmware (Splash) is ready.", " It is byte for byte the project's Splash build (MD5 " + m.md5 + "): the build tested on a POD Go plus the boot screen. Download it, then install it with Line 6 Central (step 3).");
         else if (m.pinned) status("ok", "Verified: your POD Go firmware is ready.", " It is byte for byte the build the project tested on a POD Go (MD5 " + m.md5 + "). Download it, then install it with Line 6 Central (step 3).");
         else status("bad", "Built, but not the tested file.", " Every checksum passed, but the result differs from the tested build (MD5 " + m.md5 + "). That shouldn't happen: please report it before installing.");
       } else if (m.type === "error") {
@@ -304,7 +304,7 @@ footer { color: var(--muted); font-size: 14px; display: grid; gap: 8px; border-t
         else status("bad", "The build stopped.", " Nothing was written. Check your internet connection (the tools download the first time) and try again; the technical details say what happened. " + m.text.slice(0, 300));
       }
     };
-    worker.postMessage({ stock: buf, edition: $("fwedition").checked, names: true, snap6: $("fwsnap6").checked, only6: $("fwkindsix").checked, hidden: $("fwhidden").checked, vu: $("fwvu").checked }, [buf]);
+    worker.postMessage({ stock: buf, splash: $("fwsplash").checked, names: true, snap6: $("fwsnap6").checked, only6: $("fwkindsix").checked, hidden: $("fwhidden").checked, vu: $("fwvu").checked }, [buf]);
   }
   function fromFile(f) {
     if (!f) return;
@@ -313,16 +313,16 @@ footer { color: var(--muted); font-size: 14px; display: grid; gap: 8px; border-t
     r.onerror = function () { status("bad", "The file couldn't be read.", " Choose it again; if it's on a USB stick or network drive, copy it to this computer first."); };
     r.readAsArrayBuffer(f);
   }
-  $("fwedition").addEventListener("change", function () { $("edprev").hidden = !this.checked; });
+  $("fwsplash").addEventListener("change", function () { $("splashprev").hidden = !this.checked; });
   function kind() {
     var six = $("fwkindsix").checked;
     $("namopts").hidden = six;
     $("s6info").hidden = !(six || $("fwsnap6").checked);
-    var on = { nam: !six, names: !six, six: six || $("fwsnap6").checked, ed: !six && $("fwedition").checked, fx5: !six && $("fwhidden").checked, vu: !six && $("fwvu").checked };
+    var on = { nam: !six, names: !six, six: six || $("fwsnap6").checked, splash: !six && $("fwsplash").checked, fx5: !six && $("fwhidden").checked, vu: !six && $("fwvu").checked };
     Array.prototype.forEach.call($("yourpills").children, function (p) { p.hidden = !on[p.classList[1]]; });
   }
   kind();                                    // the browser may bring the page back with boxes ticked
-  ["fwsnap6", "fwkindnam", "fwkindsix", "fwedition", "fwhidden", "fwvu"].forEach(function (id) { $(id).addEventListener("change", kind); });
+  ["fwsnap6", "fwkindnam", "fwkindsix", "fwsplash", "fwhidden", "fwvu"].forEach(function (id) { $(id).addEventListener("change", kind); });
   window.podgoBuild = start;                 // for testing: podgoBuild(arrayBuffer)
   pick.addEventListener("change", function () { fromFile(pick.files[0]); pick.value = ""; });
   drop.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick.click(); } });
