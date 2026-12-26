@@ -3,12 +3,12 @@
 
 usage: python3 build.py <HX_Stomp_v3.80.0_0x103966115.hxf | HX_Stomp_XL_v3.80.0_0x103966115.hxf |
                          HX_Effects_v3.80.0_0xd97239907.hxf> [-o out.hxf] [--no-check]
-                         [--tag | --amps HX_Stomp_v3.80.0_0x103966115.hxf] [--snapshots6]   (HX Effects only)
+                         [--amps HX_Stomp_v3.80.0_0x103966115.hxf] [--snapshots6]   (HX Effects only)
 
 The input is Line 6's own firmware file for your unit, version 3.80.0
 (Line 6 Updater keeps a copy; see README.md). Nothing of it is in this
 repository: the build reads it, adds NAM A2 Lite and writes a new .hxf
-(default build/<unit>_v3.80.0_NAM_A2_Lite.hxf) for Line 6 Central.
+(default build/<unit>_v3.80.0_NAM_A2_Lite.hxf, or the name in builds.json for the HX Effects) for Line 6 Central.
 
 NAM A2 Lite runs as up to three blocks at once, each playing its own capture
 from a User IR slot. The block's title shows the selected IR's name.
@@ -26,11 +26,11 @@ Steps:
   4. tools/l6ia_verify.py: every checksum of the result
   5. tools/hxf.py pack: the .hxf
 
-HX Effects options (the default is upstream's build plus the preset freeze fix, tools/effects.py):
-  --tag     the feature tag d972f01, so HX-Companion knows NAM is installed (tools/hxfx_tag.py)
+HX Effects builds always carry a feature tag, so HX-Companion knows what is installed (tools/hxfx_tag.py; NAM alone:
+d972f01; --tag, which used to ask for it, is still accepted). Options:
   --amps F  Helix amps, preamps and the 41 classic cabs as well, tag d972f0f (tools/hx_effects_amps.py); F is
             Line 6's own HX Stomp 3.80.0 file, where the amps' menus and tables come from
-  --snapshots6   six snapshots: hold MODE in Snapshot mode (tools/hxfx_snap6.py); with --tag (implied) or --amps.
+  --snapshots6   six snapshots: hold MODE in Snapshot mode (tools/hxfx_snap6.py); alone or with --amps.
             Presets saved with snapshot 5 or 6 load their snapshots only on a build with this option
 """
 import hashlib
@@ -106,8 +106,8 @@ def main():
     print(f"stock firmware: {unit.replace('_', ' ')} 3.80.0")
     amps = os.path.abspath(argv[argv.index("--amps") + 1]) if "--amps" in argv else None
     snap6 = "--snapshots6" in argv
-    tag = "--tag" in argv or amps is not None or snap6
-    if tag and unit != "HX_Effects":
+    tag = unit == "HX_Effects"                    # always: HX-Companion takes an untagged build for stock
+    if not tag and (amps or snap6 or "--tag" in argv):
         sys.exit("--tag, --amps and --snapshots6 are for the HX Effects only.")
     feats = (["nam", "amps", "preamps", "cabs"] if amps else ["nam"]) + (["snap6"] if snap6 else [])
     name = builds.find("hxfx", feats, variant="tag2")["out"] if tag else f"{unit}_v3.80.0_NAM_A2_Lite.hxf"
@@ -128,7 +128,7 @@ def main():
         src = dst
     base = src
     run(py, "tools/patch_amp.py", "patch", base, image, "--asm", asm)
-    if tag:                                       # HX Effects: the feature tag, and with --amps the amps, preamps and cabs
+    if tag:                                       # HX Effects: the feature tag; with --amps the amps, preamps and cabs
         tagged = os.path.join(build, "nam_lite_tagged.l6ia")
         if amps:
             run(py, "tools/hx_effects_amps.py", image, stock, amps, tagged)

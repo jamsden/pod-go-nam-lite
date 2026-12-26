@@ -148,10 +148,10 @@ footer { color: var(--muted); font-size: 14px; display: grid; gap: 8px; border-t
         </div>
         <p class="small">The first build downloads the build tools (about 15 MB) and takes 30–90 seconds. Keep this tab open until it finishes. It checks your file's fingerprint first, and at the end compares the result with the build the project tested on that unit: it says <b>Verified</b> only when every byte matches.</p>
         <details><summary>Prefer the command line?</summary>
-        <pre>python3 build.py HX_Effects_v3.80.0_0xd97239907.hxf --tag
+        <pre>python3 build.py HX_Effects_v3.80.0_0xd97239907.hxf
 python3 build.py HX_Effects_v3.80.0_0xd97239907.hxf --amps HX_Stomp_v3.80.0_0x103966115.hxf</pre>
         <p class="small">Add <code>--snapshots6</code> to either one for six snapshots.</p>
-        <p class="small">The same bytes as this page (<code>build.py</code>, <code>tools/effects.py</code>, <code>tools/hxfx_tag.py</code>, <code>tools/hx_effects_amps.py</code>, <code>tools/hxfx_snap6.py</code>), checked against the pins in <code>builds.json</code>. With no option, <code>build.py</code> makes the untagged build, pinned MD5 <code>82fe40cd5aba6e190df339fef822af3e</code>.</p></details></div></li>
+        <p class="small">The same bytes as this page (<code>build.py</code>, <code>tools/effects.py</code>, <code>tools/hxfx_tag.py</code>, <code>tools/hx_effects_amps.py</code>, <code>tools/hxfx_snap6.py</code>), checked against the pins in <code>builds.json</code>.</p></details></div></li>
       <li><div><h3>Install with Line 6 Central</h3><p>Quit HX Edit. Open <b>Line 6 Central</b>, install from a local file and pick the built file. Don't unplug until it has restarted. Presets and IRs stay.</p></div></li>
       <li><div><h3>Convert your captures</h3><p>On the <a href="../pod-go/converter.html">converter page</a>: drop in NAM <b>A2 Lite</b> captures (48 kHz) and download the .wav files. Nothing is uploaded. The same <code>.wav</code> files as the POD Go, imported as User IRs in HX Edit.</p></div></li>
     </ol>
@@ -166,11 +166,10 @@ python3 build.py HX_Effects_v3.80.0_0xd97239907.hxf --amps HX_Stomp_v3.80.0_0x10
       Line 6 Central, as above; <a href="#recovery">Recovery</a> is the same for all.</p>
     <div style="overflow-x:auto"><table>
       <tr><th>File</th><th>What it adds</th><th>How to make it</th><th>Label</th><th>Tag</th><th>MD5</th></tr>
-      <tr><td><code>HXE380_NAM.hxf</code></td><td>NAM A2 Lite and the feature tag</td><td>page: the plain build<br><code>build.py HX_Effects_v3.80.0_0xd97239907.hxf --tag</code></td><td>experimental</td><td><code>d972f01</code></td><td class="num">48f9e5194d85951704c21da8f613209b</td></tr>
+      <tr><td><code>HXE380_NAM.hxf</code></td><td>NAM A2 Lite and the feature tag</td><td>page: the plain build<br><code>build.py HX_Effects_v3.80.0_0xd97239907.hxf</code></td><td>experimental</td><td><code>d972f01</code></td><td class="num">48f9e5194d85951704c21da8f613209b</td></tr>
       <tr><td><code>HXE380_NAM-AMP-PRE-CAB.hxf</code></td><td>NAM A2 Lite, Helix amps and preamps, the 41 classic cabs, and the feature tag</td><td>page: <b>Helix amps, preamps and classic cabs</b> ticked, with the HX Stomp 3.80.0 file<br><code>build.py HX_Effects_v3.80.0_0xd97239907.hxf --amps HX_Stomp_v3.80.0_0x103966115.hxf</code></td><td>experimental</td><td><code>d972f0f</code></td><td class="num">f8dc340f21d1e7fd4e714acf996b21ae</td></tr>
       <tr><td><code>HXE380_NAM-6SNAP.hxf</code></td><td>NAM A2 Lite, six snapshots, and the feature tag</td><td>page: <b>Six snapshots</b> ticked<br><code>build.py HX_Effects_v3.80.0_0xd97239907.hxf --snapshots6</code></td><td>experimental</td><td><code>d972f21</code></td><td class="num">12a174187dfd6f60bc9a6f6a91c9cbb5</td></tr>
       <tr><td><code>HXE380_NAM-AMP-PRE-CAB-6SNAP.hxf</code></td><td>NAM A2 Lite, Helix amps and preamps, the 41 classic cabs, six snapshots, and the feature tag</td><td>page: both options ticked, with the HX Stomp 3.80.0 file<br><code>build.py HX_Effects_v3.80.0_0xd97239907.hxf --amps HX_Stomp_v3.80.0_0x103966115.hxf --snapshots6</code></td><td>tested</td><td><code>d972f2f</code></td><td class="num">1f6da0ca4c26a4c99c363b242308f511</td></tr>
-      <tr><td><code>HX_Effects_v3.80.0_NAM_A2_Lite.hxf</code></td><td>NAM A2 Lite, no feature tag (HX-Companion sees stock firmware)</td><td>command line only<br><code>build.py HX_Effects_v3.80.0_0xd97239907.hxf (no option)</code></td><td>experimental</td><td><code>d972399</code></td><td class="num">82fe40cd5aba6e190df339fef822af3e</td></tr>
     </table></div>
   </section>
 

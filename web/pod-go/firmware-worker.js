@@ -7,7 +7,7 @@
 // Messages in:  { stock: ArrayBuffer, edition: bool, names: bool, snap6: bool, hidden: bool }   (names: the Model knob shows the IR's name,
 //   podgo/model_names.py; snap6: hold MODE for six snapshots, podgo/snapshots6.py)
 //               { stock: ArrayBuffer, hxfx: true, stomp: ArrayBuffer | null, snap6: bool }   NAM A2 Lite for the HX Effects 3.80.0
-//                 (build.py --tag, tools/effects.py), always with the feature tag for HX-Companion (tools/hxfx_tag.py);
+//                 (build.py, tools/effects.py), always with the feature tag for HX-Companion (tools/hxfx_tag.py);
 //                 with stomp (Line 6's HX Stomp 3.80.0 file): Helix amps, preamps and classic cabs as well
 //                 (build.py --amps, tools/hx_effects_amps.py); with snap6: six snapshots (build.py --snapshots6,
 //                 tools/hxfx_snap6.py). Output name and pin: builds.json (variant tag2).
@@ -47,13 +47,11 @@ var BUILT_MD5_HIDDEN = {"false,true,false": "3f840e93cfc045fb937d839089df5961", 
 // six snapshots only: podgo/snapshots6.py's OUT_NAME and BUILT_MD5
 var OUT_NAME_ONLY6 = "PG250_6SNAP.hxf";
 var BUILT_MD5_ONLY6 = "e7000fe0b8a92e862488f0b347787b41";
-// The HX Effects 3.80.0 (build.py, unit HX_Effects): its own stock file, kernel and steps.
-// tests/test_podgo_build.py keeps these equal to build.py, tools/effects.py and tests/test_firmware.py.
+// The HX Effects 3.80.0 (build.py, unit HX_Effects): its own stock file, kernel and steps
+// (output names and pins: builds.json, variant tag2).
+// tests/test_podgo_build.py keeps these equal to build.py and tools/effects.py.
 var HXFX_STOCK_MD5 = "7c2ebdf1bffb6bcc5f89dda97f91e40c";
-// the untagged build (build.py with no option); the page builds the tagged ones (builds.json variant tag2)
-var HXFX_BUILT_MD5 = "82fe40cd5aba6e190df339fef822af3e";
 var HXFX_KERNEL_ARGS = ["--mid-sweep", "--effects"];
-var HXFX_OUT_NAME = "HX_Effects_v3.80.0_NAM_A2_Lite.hxf";
 var EDITION_SOURCES = ["podgo/splash.py", "art/nam-a2-edition/wired.png", "art/nam-a2-edition/wireless.png"];
 
 // What the build needs, relative to the repository root.

@@ -38,7 +38,7 @@ the earlier builds'; the current pins are in `builds.json`.
 | | |
 |---|---|
 | Stock file | `HX_Effects_v3.80.0_0xd97239907.hxf`, MD5 `7c2ebdf1bffb6bcc5f89dda97f91e40c` (the build refuses anything else) |
-| Build | `python3 build.py HX_Effects_v3.80.0_0xd97239907.hxf` writes `build/HX_Effects_v3.80.0_NAM_A2_Lite.hxf` (~2 min, mostly the SHARC simulator check). Steps: `nam_multi.py --mid-sweep --effects` (kernel), `patch_amp.py effects-eq` (`tools/effects.py`), `patch_amp.py patch`, `l6ia_verify.py`, `hxf.py pack` |
+| Build | `python3 build.py HX_Effects_v3.80.0_0xd97239907.hxf` writes `build/HXE380_NAM.hxf`, with the feature tag (`HX_Effects_v3.80.0_NAM_A2_Lite.hxf`, untagged, until 2026-12-26) (~2 min, mostly the SHARC simulator check). Steps: `nam_multi.py --mid-sweep --effects` (kernel), `patch_amp.py effects-eq` (`tools/effects.py`), `patch_amp.py patch`, `l6ia_verify.py`, `hxf.py pack` |
 | Expected output | MD5 `2efb98791581b67116ba82c5ecd30ea2` (`tests/test_firmware.py`, the same pin upstream uses) |
 | Browser build | Upstream's setup page builds it in Chrome from the stock file. This fork's ToneShift page (`web/pod-go/`) is POD Go only and has no HX Effects path |
 | Tested on a unit? | **The previous build ran** on an HX Effects (PRs #6 and #9; build `4d2a4a8a`). **The current build has not**: it adds only the loudness step to the DSP code, the same change that runs on the Stomp |

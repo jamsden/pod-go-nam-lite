@@ -48,13 +48,12 @@ def test_podgo_names_follow_the_options():
 
 def test_web_builder_pins_are_the_manifest():
     pins = {b['md5'] for b in builds.load()['builds']}
-    for name in ('BUILT_MD5', 'BUILT_MD5_EDITION', 'BUILT_MD5_NAMES', 'BUILT_MD5_EDITION_NAMES', 'BUILT_MD5_ONLY6', 'HXFX_BUILT_MD5'):
+    for name in ('BUILT_MD5', 'BUILT_MD5_EDITION', 'BUILT_MD5_NAMES', 'BUILT_MD5_EDITION_NAMES', 'BUILT_MD5_ONLY6'):
         assert js_value(name) in pins, name
     for name in ('BUILT_MD5_SNAP6', 'BUILT_MD5_HIDDEN'):
         assert set(js_value(name).values()) <= pins, name
     assert js_value('STOCK_MD5') == builds.stock_md5('podgo')
     assert js_value('HXFX_STOCK_MD5') == builds.stock_md5('hxfx')
-    assert js_value('HXFX_OUT_NAME') == builds.find('hxfx', ['nam'])['out']
 
 
 def test_hx_effects_tag():

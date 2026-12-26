@@ -360,21 +360,19 @@ cabs option adds those as well, from Line 6's own `HX_Stomp_v3.80.0_0x103966115.
 command line gives the same bytes:
 
 ```bash
-python3 build.py HX_Effects_v3.80.0_0xd97239907.hxf --tag
+python3 build.py HX_Effects_v3.80.0_0xd97239907.hxf
 python3 build.py HX_Effects_v3.80.0_0xd97239907.hxf --amps HX_Stomp_v3.80.0_0x103966115.hxf
 python3 build.py HX_Effects_v3.80.0_0xd97239907.hxf --amps HX_Stomp_v3.80.0_0x103966115.hxf --snapshots6
 ```
 
-With no option, `build.py` makes the untagged build (MD5 `82fe40cd5aba6e190df339fef822af3e`), the one first
-installed plus the preset freeze fix of 2026-12-26. Builds made before that fix can freeze the unit when changing presets.
+Every build has the preset freeze fix of 2026-12-26. Builds made before that fix can freeze the unit when changing presets.
 
 | File | Adds | Command | Label | Feature tag | MD5 |
 |---|---|---|---|---|---|
-| `HXE380_NAM.hxf` | NAM A2 Lite and the feature tag | `build.py HX_Effects_v3.80.0_0xd97239907.hxf --tag` | experimental | `d972f01` | `48f9e5194d85951704c21da8f613209b` |
+| `HXE380_NAM.hxf` | NAM A2 Lite and the feature tag | `build.py HX_Effects_v3.80.0_0xd97239907.hxf` | experimental | `d972f01` | `48f9e5194d85951704c21da8f613209b` |
 | `HXE380_NAM-AMP-PRE-CAB.hxf` | NAM A2 Lite, Helix amps and preamps, the 41 classic cabs, and the feature tag | `build.py HX_Effects_v3.80.0_0xd97239907.hxf --amps HX_Stomp_v3.80.0_0x103966115.hxf` | experimental | `d972f0f` | `f8dc340f21d1e7fd4e714acf996b21ae` |
 | `HXE380_NAM-6SNAP.hxf` | NAM A2 Lite, six snapshots, and the feature tag | `build.py HX_Effects_v3.80.0_0xd97239907.hxf --snapshots6` | experimental | `d972f21` | `12a174187dfd6f60bc9a6f6a91c9cbb5` |
 | `HXE380_NAM-AMP-PRE-CAB-6SNAP.hxf` | NAM A2 Lite, Helix amps and preamps, the 41 classic cabs, six snapshots, and the feature tag | `build.py HX_Effects_v3.80.0_0xd97239907.hxf --amps HX_Stomp_v3.80.0_0x103966115.hxf --snapshots6` | tested | `d972f2f` | `1f6da0ca4c26a4c99c363b242308f511` |
-| `HX_Effects_v3.80.0_NAM_A2_Lite.hxf` | NAM A2 Lite, no feature tag (HX-Companion sees stock firmware) | `build.py HX_Effects_v3.80.0_0xd97239907.hxf (no option)` | experimental | `d972399` | `82fe40cd5aba6e190df339fef822af3e` |
 
 The installed amps image (`d972f07`, built outside the repository before the preamp bit existed) and the
 research builds with extra effects are in [builds.json](builds.json) but are not offered here.

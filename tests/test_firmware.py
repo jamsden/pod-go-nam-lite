@@ -22,7 +22,7 @@ import builds  # noqa: E402  (builds.json: the pins)
 BUILT_MD5 = {
     "HX_STOMP_HXF": builds.pin("hxstomp", ["nam"]),
     "HX_STOMP_XL_HXF": builds.pin("hxstompxl", ["nam"]),      # not run on an XL
-    "HX_EFFECTS_HXF": builds.pin("hxfx", ["nam"]),            # Distortion > Mono (tools/effects.py); upstream's build plus the freeze fix
+    "HX_EFFECTS_HXF": builds.pin("hxfx", ["nam"], "tag2"),    # Distortion > Mono (tools/effects.py), always tagged
 }
 
 
@@ -40,7 +40,7 @@ def test_build(tmp_path, env):
 
 
 
-# The HX Effects with its feature tag (--tag, tools/hxfx_tag.py), and with the Helix amps, preamps and classic cabs
+# The HX Effects with its feature tag (tools/hxfx_tag.py; --tag still accepted), and with the Helix amps, preamps and classic cabs
 # (--amps, tools/hx_effects_amps.py, from the user's own HX Stomp 3.80.0 file). Both must be the very bytes pinned in
 # builds.json (variant tag2): the amps build is the image tested on the owner's HX Effects but for its tag.
 # --snapshots6 (tools/hxfx_snap6.py) on either: with the amps, the very file installed on the owner's HX Effects.

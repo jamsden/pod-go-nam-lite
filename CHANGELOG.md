@@ -22,6 +22,9 @@ Major changes, newest first. The repository has no version numbers, so each entr
 - Ran on an HX Effects with the amps, preamps and cabs. The version with NAM only uses the same code and has been
   checked in an emulator; it hasn't been installed. Without the option, every build is the same file as before.
 
+**The untagged HX Effects build is gone:** `build.py` with no option now makes `HXE380_NAM.hxf`, the same file as the
+page, so HX-Companion always knows NAM is installed. `--tag` is still accepted.
+
 ## 2026-12-23: HX Stomp and Stomp XL setup page is back
 
 - **[HX Stomp page](web/hx-stomp/)**: builds NAM A2 Lite for the HX Stomp or HX Stomp XL 3.80.0 in the browser, from your own
