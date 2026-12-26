@@ -181,6 +181,12 @@ stock block stays (`podgo/hidden_blocks.py`).
 - Tested from RAM on a POD Go Wireless (with six snapshots and the ToneShift Edition): all five play, every
   knob works, presets keep them, and the stock blocks, Legacy ones included, still work.
 
+### VU meters (experimental)
+
+Tick **VU meters** on the setup page (or `--vu` on the command line). HX-Companion can then show the POD Go's output level
+on VU meters and move a compressor's needle, live over USB. The sound, the presets and the POD Go's own screen stay as they
+are. How it works: `docs/research/POD_GO_VU.md`.
+
 ### DSP use
 
 NAM takes about **28%** of the POD Go's DSP (measured on the unit). The unit counts it as **2,850** of
@@ -312,7 +318,7 @@ of feature bits); every pinned MD5 is in [builds.json](builds.json).
 
 ### Every build
 
-All 17 POD Go builds, from [builds.json](builds.json) (the source of truth). The setup page makes the ones with
+All 25 POD Go builds, from [builds.json](builds.json) (the source of truth). The setup page makes the ones with
 capture names and `PG250_6SNAP.hxf`; the rest need `--no-model-names` on the command line. Labels: **tested**, that
 exact file installed and played on a POD Go; **experimental**, run from RAM or only another combination installed.
 Install every one as in [Install](#install); [Recovery](#recovery) is the same for all.
@@ -336,6 +342,14 @@ Install every one as in [Install](#install); [Recovery](#recovery) is the same f
 | `PG250_NAM-ED-6SNAP-FX5.hxf` | NAM A2 Lite, ToneShift Edition boot screen, six snapshots and hybrid mode, five more effects | `podgo/build_podgo.py --edition --snapshots6 --hidden-blocks --no-model-names` | experimental | `v2.01-19-g6e98fb1` | `b08a653241aa6c119d3f057c726af798` |
 | `PG250_NAM-ED-NAMES-FX5.hxf` | NAM A2 Lite, ToneShift Edition boot screen, capture names on the Model knob, five more effects | `podgo/build_podgo.py --edition --hidden-blocks` | experimental | `v2.01-19-g6e98fd1` | `e8e2480682278058867734b249fe2f68` |
 | `PG250_NAM-ED-NAMES-6SNAP-FX5.hxf` | NAM A2 Lite, ToneShift Edition boot screen, capture names on the Model knob, six snapshots and hybrid mode, five more effects | `podgo/build_podgo.py --edition --snapshots6 --hidden-blocks` | experimental | `v2.01-19-g6e98ff1` | `9aa41c86f386fb9e71e4dce7d72e8b05` |
+| `PG250_NAM-NAMES-VU.hxf` | NAM A2 Lite, capture names on the Model knob, VU meters | `podgo/build_podgo.py --vu` | experimental | `v2.01-19-g6e98f43` | `c38a50ec8e6404074e1263f117ffa73d` |
+| `PG250_NAM-ED-NAMES-VU.hxf` | NAM A2 Lite, ToneShift Edition boot screen, capture names on the Model knob, VU meters | `podgo/build_podgo.py --edition --vu` | experimental | `v2.01-19-g6e98fc3` | `b12cfe44449d4d46dd4f40764ef89e05` |
+| `PG250_NAM-NAMES-6SNAP-VU.hxf` | NAM A2 Lite, capture names on the Model knob, six snapshots and hybrid mode, VU meters | `podgo/build_podgo.py --snapshots6 --vu` | experimental | `v2.01-19-g6e98f63` | `679753d4f15166336552c7d931ad9f1e` |
+| `PG250_NAM-ED-NAMES-6SNAP-VU.hxf` | NAM A2 Lite, ToneShift Edition boot screen, capture names on the Model knob, six snapshots and hybrid mode, VU meters | `podgo/build_podgo.py --edition --snapshots6 --vu` | experimental | `v2.01-19-g6e98fe3` | `29809bd96e5578a2ecfb8fc96daaf128` |
+| `PG250_NAM-NAMES-FX5-VU.hxf` | NAM A2 Lite, capture names on the Model knob, five more effects, VU meters | `podgo/build_podgo.py --hidden-blocks --vu` | experimental | `v2.01-19-g6e98f53` | `776b0254e5b525fd2a1ddf6259871b27` |
+| `PG250_NAM-ED-NAMES-FX5-VU.hxf` | NAM A2 Lite, ToneShift Edition boot screen, capture names on the Model knob, five more effects, VU meters | `podgo/build_podgo.py --edition --hidden-blocks --vu` | experimental | `v2.01-19-g6e98fd3` | `8632295beb90853ce23d61d72766ac05` |
+| `PG250_NAM-NAMES-6SNAP-FX5-VU.hxf` | NAM A2 Lite, capture names on the Model knob, six snapshots and hybrid mode, five more effects, VU meters | `podgo/build_podgo.py --snapshots6 --hidden-blocks --vu` | experimental | `v2.01-19-g6e98f73` | `095eb2f229176414fb5bb9f17342b229` |
+| `PG250_NAM-ED-NAMES-6SNAP-FX5-VU.hxf` | NAM A2 Lite, ToneShift Edition boot screen, capture names on the Model knob, six snapshots and hybrid mode, five more effects, VU meters | `podgo/build_podgo.py --edition --snapshots6 --hidden-blocks --vu` | experimental | `v2.01-19-g6e98ff3` | `6e9140b051f128df24086276949817b5` |
 
 ## Tested on the unit
 

@@ -36,6 +36,9 @@ def test_md5s_and_options_match():
     hidden = js_value('BUILT_MD5_HIDDEN')
     assert {tuple(k == 'true' for k in key.split(',')): v for key, v in hidden.items()} == build_podgo.BUILT_MD5_HIDDEN
     assert len(build_podgo.BUILT_MD5_HIDDEN) == 8
+    vu = js_value('BUILT_MD5_VU')
+    assert {tuple(k == 'true' for k in key.split(',')): v for key, v in vu.items()} == build_podgo.BUILT_MD5_VU
+    assert len(set(build_podgo.BUILT_MD5_VU.values())) == 8 and None not in build_podgo.BUILT_MD5_VU.values()
     assert build_podgo.out_name(True, True, True, True) == 'PG250_NAM-ED-NAMES-6SNAP-FX5.hxf'
     for path in js_value('EDITION_SOURCES'):
         assert os.path.exists(os.path.join(ROOT, path)), path
@@ -47,9 +50,12 @@ def test_sources_exist_and_cover_the_imports():
     for path in sources:
         assert os.path.exists(os.path.join(ROOT, path)), path
     names = {os.path.splitext(os.path.basename(p))[0] for p in sources}
+    for path in sources:                       # the page makes each folder before it writes the file
+        folder = os.path.dirname(path)
+        assert not folder or '"/repo/%s"' % folder in JS, folder
     for mod in ('build_podgo', 'podgo_model', 'podgo_e2', 'kit_patch_amp', 'patch_amp', 'effects', 'l6ia',
                 'hxf', 'sasm', 'ssim', 'entry4_blob', 'nam_multi', 'nam_lite', 'nam_pack', 'l6ia_verify',
-                'model_names', 'snapshots6', 'snap6_ui', 'hidden_blocks', 'builds'):
+                'model_names', 'snapshots6', 'snap6_ui', 'hidden_blocks', 'vu', 'builds'):
         assert mod in names, mod
 
 

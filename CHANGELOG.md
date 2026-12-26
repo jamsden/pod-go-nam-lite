@@ -22,6 +22,14 @@ Major changes, newest first. The repository has no version numbers, so each entr
 - Ran on an HX Effects with the amps, preamps and cabs. The version with NAM only uses the same code and has been
   checked in an emulator; it hasn't been installed. Without the option, every build is the same file as before.
 
+**New option: VU meters on the POD Go** (off by default, a tick box on the [setup page](web/pod-go/) and `build_podgo.py --vu`)
+
+- HX-Companion shows the POD Go's own output level on VU meters, and how hard a compressor is working, about 20 times a
+  second. No change to the sound, the presets or the POD Go's screen.
+- Ran on a POD Go for 30 minutes at about 20 times the rate the app uses, with snapshot changes, whole presets sent and
+  reconnects throughout: no faults. That was from the pedal's memory; the installable file is the same apart from its tag.
+- Without the option, every build is the same file as before.
+
 **The untagged HX Effects build is gone:** `build.py` with no option now makes `HXE380_NAM.hxf`, the same file as the
 page, so HX-Companion always knows NAM is installed. `--tag` is still accepted.
 

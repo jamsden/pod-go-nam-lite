@@ -2,7 +2,7 @@
 """Build POD Go 2.50 firmware with NAM A2 Lite in the amp list, on Line 6 Elektrik's identity.
 
     python3 podgo/build_podgo.py POD_Go_v2.50.0_0x6e984472.hxf [-o OUT.hxf] [--no-check]
-        [--donor elektrik|plexi] [--edition] [--splash IMG] [--splash-wireless IMG] [--no-model-names] [--snapshots6] [--hidden-blocks]
+        [--donor elektrik|plexi] [--edition] [--splash IMG] [--splash-wireless IMG] [--no-model-names] [--snapshots6] [--hidden-blocks] [--vu]
 
 --edition: the ToneShift Edition: boot screens with "NAM A2 Edition" lettering (art/nam-a2-edition/, by ToneShift), drawn over the boot screens
 of your own firmware file (no Line 6 artwork is in this repository). --splash IMG: a whole 480x272 image.
@@ -13,6 +13,7 @@ as a number.
 --hidden-blocks (experimental): five effects that are in the stock firmware with no menu item (Vital Dist, Vital
   Boost, Cosmos Echo, Nonlinear, Dynamic Bloom) added to their menus; every stock block stays (podgo/hidden_blocks.py).
   POD Go Edit does not know them.
+--vu (experimental): HX-Companion can show the POD Go's own output level and gain reduction live (podgo/vu.py).
 
 Unofficial and experimental: try it from RAM first (tools/hxf_ram.py run OUT --stock STOCK).
 Steps (docs/PODGO_PORT_MAP.md):
@@ -44,8 +45,9 @@ OUT_NAME = builds.find('podgo', ['nam'])['out']
 OUT_NAME_EDITION = builds.find('podgo', ['nam', 'edition'])['out']     # TS: the ToneShift Edition
 
 
-def _features(edition, names, snap6=False, hidden=False):
-    return ['nam'] + ['edition'] * bool(edition) + ['names'] * bool(names) + ['snap6'] * bool(snap6) + ['fx5'] * bool(hidden)
+def _features(edition, names, snap6=False, hidden=False, vu=False):
+    return ['nam'] + ['edition'] * bool(edition) + ['names'] * bool(names) + ['snap6'] * bool(snap6) + ['fx5'] * bool(hidden) \
+        + ['vu'] * bool(vu)
 
 
 BUILT_MD5 = builds.pin('podgo', _features(False, False))                  # the default build's .hxf (Elektrik, no splash)
@@ -77,7 +79,14 @@ BUILT_MD5_HIDDEN = {(False, True, False): '3f840e93cfc045fb937d839089df5961', (F
                     (True, False, False): '074c3cd49276e174b719cfc178329c8a', (True, False, True): 'b08a653241aa6c119d3f057c726af798'}
 
 
-def pinned_md5(edition, names, snap6=False, hidden=False):
+# --vu (podgo/vu.py): {(edition, snap6, hidden): MD5}, with capture names only (what the setup page makes)
+BUILT_MD5_VU = {(e, s, h): builds.pin('podgo', _features(e, True, s, h, True))
+                for e in (False, True) for s in (False, True) for h in (False, True)}
+
+
+def pinned_md5(edition, names, snap6=False, hidden=False, vu=False):
+    if vu:
+        return BUILT_MD5_VU.get((edition, snap6, hidden)) if names else None
     if hidden:
         return BUILT_MD5_HIDDEN.get((edition, names, snap6))
     if snap6:
@@ -86,9 +95,9 @@ def pinned_md5(edition, names, snap6=False, hidden=False):
             (False, True): BUILT_MD5_NAMES, (True, True): BUILT_MD5_EDITION_NAMES}[edition, names]
 
 
-def out_name(edition, names, snap6=False, hidden=False):
+def out_name(edition, names, snap6=False, hidden=False, vu=False):
     """Short names (2026-12-20), as the HX Effects builds: PG250_ then the features, e.g. PG250_NAM-ED-NAMES-6SNAP-FX5.hxf."""
-    parts = ['NAM'] + ['ED'] * edition + ['NAMES'] * names + ['6SNAP'] * snap6 + ['FX5'] * hidden
+    parts = ['NAM'] + ['ED'] * edition + ['NAMES'] * names + ['6SNAP'] * snap6 + ['FX5'] * hidden + ['VU'] * vu
     return 'PG250_' + '-'.join(parts) + '.hxf'
 
 
@@ -103,7 +112,7 @@ def run(*args):
 
 
 def make_image(data, asm_src, asm_name='nam_lite_podgo_b32.asm', donor=None, splashes=None, log=print,
-               model_names=False, snapshots6=False, hidden_blocks=False):
+               model_names=False, snapshots6=False, hidden_blocks=False, vu=False):
     """The L6IA image with NAM A2 Lite: `data` the stock L6IA, `asm_src` the kernel (nam_multi.py's output).
     splashes: {'Splash' | 'Splash_Wireless': image path, or ('overlay', PNG) drawn over the stock screen}."""
     import kit_patch_amp as kp
@@ -128,14 +137,18 @@ def make_image(data, asm_src, asm_name='nam_lite_podgo_b32.asm', donor=None, spl
         import snapshots6 as s6
         code, syms = s6.code_with_images(data)
         new[0] = s6.entry0(new[0] if 0 in new else kp.get_entry_swapped(data, 0), code, syms, log=log)
-    if hidden_blocks:                                    # last: its menus go after every other step's code
+    if hidden_blocks:                                    # its menus go after the steps above
         import hidden_blocks as hb
         e3 = kp.parse_entry3_full(new[3] if 3 in new else kp.get_entry_swapped(data, 3))
         new[0] = hb.entry0(new[0] if 0 in new else kp.get_entry_swapped(data, 0), e3, log=log)
+    if vu:                                               # after every other step's code, wherever that ends
+        import vu as vu_meters
+        new[0] = vu_meters.entry0(new[0] if 0 in new else kp.get_entry_swapped(data, 0), log=log)
+        new[4] = vu_meters.entry4(new[4] if 4 in new else kp.get_entry_swapped(data, 4), log=log)
     import podgo_tag                                     # last of all: the feature tag HX-Companion reads (tools/podgo_tag.py)
     edition = bool(splashes) and dict(splashes) == dict(EDITION)
     feats = ['nam'] + ['edition'] * edition + ['names'] * bool(model_names) + ['snap6'] * bool(snapshots6) \
-        + ['fx5'] * bool(hidden_blocks)
+        + ['fx5'] * bool(hidden_blocks) + ['vu'] * bool(vu)
     new[0] = podgo_tag.tag_entry0(new[0] if 0 in new else kp.get_entry_swapped(data, 0), feats)
     log(f'[+] Entry 0: feature tag {builds.fxtag(feats, "podgo")}')
     image, _, _ = l6ia.rebuild_archive(data, new)
@@ -154,7 +167,7 @@ def main():
     build = os.path.join(ROOT, 'build')
     os.makedirs(build, exist_ok=True)
     out = os.path.abspath(a[a.index('-o') + 1]) if '-o' in a else \
-        os.path.join(build, out_name('--edition' in a, names, '--snapshots6' in a, '--hidden-blocks' in a))
+        os.path.join(build, out_name('--edition' in a, names, '--snapshots6' in a, '--hidden-blocks' in a, '--vu' in a))
     asm = os.path.join(build, 'nam_lite_podgo_b32.asm')
     meter = a[a.index('--meter') + 1] if '--meter' in a else None     # a test image (no check: it plays the meter)
     if meter:
@@ -170,7 +183,7 @@ def main():
     image = make_image(data, open(asm).read(), os.path.basename(asm),
                        donor=a[a.index('--donor') + 1] if '--donor' in a else None, splashes=splashes,
                        model_names=names, snapshots6='--snapshots6' in a,
-                       hidden_blocks='--hidden-blocks' in a)
+                       hidden_blocks='--hidden-blocks' in a, vu='--vu' in a)
     img_path = os.path.join(build, 'POD_Go_v2.50.0_NAM_A2_Lite.l6ia')
     open(img_path, 'wb').write(image)
     report = run(sys.executable, 'tools/l6ia_verify.py', img_path)
@@ -179,8 +192,8 @@ def main():
     run(sys.executable, 'tools/hxf.py', 'pack', img_path, out, '--donor', stock)
     got = hashlib.md5(open(out, 'rb').read()).hexdigest()
     pinned = None if meter or '--donor' in a or (splashes and splashes != EDITION) else \
-        pinned_md5(bool(splashes), names, '--snapshots6' in a, '--hidden-blocks' in a)
-    tested = ', the project build (experimental options)' if '--snapshots6' in a or '--hidden-blocks' in a else ', the project build'
+        pinned_md5(bool(splashes), names, '--snapshots6' in a, '--hidden-blocks' in a, '--vu' in a)
+    tested = ', the project build (experimental options)' if '--snapshots6' in a or '--hidden-blocks' in a or '--vu' in a else ', the project build'
     print(f'\nDone: {out} (MD5 {got}' + (tested if got == pinned else
                                          ', NOT the tested build: please report' if pinned else '') + ')')
     print(f'Try it from RAM first: python3 tools/hxf_ram.py run {os.path.relpath(out, ROOT)} --stock {a[0]}')
