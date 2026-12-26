@@ -40,6 +40,8 @@ HX Effects with the feature tag HX-Companion reads (`--tag`), or with the Helix 
 .venv/bin/python build.py HX_Effects_v3.80.0_0xd97239907.hxf --amps HX_Stomp_v3.80.0_0x103966115.hxf
 ```
 
+Add `--snapshots6` to either for six snapshots (hold MODE in Snapshot mode; `-6SNAP` in the name).
+
 They write `HXE380_NAM.hxf` and `HXE380_NAM-AMP-PRE-CAB.hxf` (MD5s in [POD_GO.md](../POD_GO.md#hx-effects)).
 
 Outputs go to `build/`. Each build compares its MD5 with the pinned one and says whether it's the project's build.

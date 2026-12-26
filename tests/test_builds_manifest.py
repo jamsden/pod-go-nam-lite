@@ -63,6 +63,7 @@ def test_hx_effects_tag():
     assert builds.fxtag(['nam', 'amps', 'preamps', 'cabs']) == 'd972f0f'
     assert builds.fxtag(['nam', 'amps', 'preamps', 'cabs', 'extras']) == 'd972f1f'
     assert sorted(builds.fxtag_features('d972f1f')) == sorted(['nam', 'amps', 'preamps', 'cabs', 'extras'])
+    assert builds.fxtag(['nam', 'amps', 'preamps', 'cabs', 'snap6']) == 'd972f2f'
     assert builds.fxtag_features('d972399') == []
     assert builds.fxtag_features('d972fzz') == []
     for b in builds.all_for('hxfx'):

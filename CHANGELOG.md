@@ -13,6 +13,15 @@ Major changes, newest first. The repository has no version numbers, so each entr
   build has the same fix; it hasn't been installed.
 - All three HX Effects pins changed; the old MD5s are in the notes in `builds.json`.
 
+**New option: six snapshots on the HX Effects** (off by default, on the [HX Effects page](web/hx-effects/) and `build.py --snapshots6`)
+
+- In Snapshot mode, hold MODE: the bottom row is snapshots 1 2 3 and the top row 4 5 6. Hold it again for the normal
+  four. Snapshots 5 and 6 are saved inside the preset.
+- **Presets saved with snapshot 5 or 6 need a six-snapshot build.** Remove 5 and 6 with HX-Companion before you change
+  to any other firmware, or their snapshots won't load properly.
+- Ran on an HX Effects with the amps, preamps and cabs. The version with NAM only uses the same code and has been
+  checked in an emulator; it hasn't been installed. Without the option, every build is the same file as before.
+
 ## 2026-12-23: HX Stomp and Stomp XL setup page is back
 
 - **[HX Stomp page](web/hx-stomp/)**: builds NAM A2 Lite for the HX Stomp or HX Stomp XL 3.80.0 in the browser, from your own

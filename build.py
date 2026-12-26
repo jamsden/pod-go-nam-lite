@@ -3,7 +3,7 @@
 
 usage: python3 build.py <HX_Stomp_v3.80.0_0x103966115.hxf | HX_Stomp_XL_v3.80.0_0x103966115.hxf |
                          HX_Effects_v3.80.0_0xd97239907.hxf> [-o out.hxf] [--no-check]
-                         [--tag | --amps HX_Stomp_v3.80.0_0x103966115.hxf]   (HX Effects only)
+                         [--tag | --amps HX_Stomp_v3.80.0_0x103966115.hxf] [--snapshots6]   (HX Effects only)
 
 The input is Line 6's own firmware file for your unit, version 3.80.0
 (Line 6 Updater keeps a copy; see README.md). Nothing of it is in this
@@ -30,6 +30,8 @@ HX Effects options (the default is upstream's build plus the preset freeze fix, 
   --tag     the feature tag d972f01, so HX-Companion knows NAM is installed (tools/hxfx_tag.py)
   --amps F  Helix amps, preamps and the 41 classic cabs as well, tag d972f0f (tools/hx_effects_amps.py); F is
             Line 6's own HX Stomp 3.80.0 file, where the amps' menus and tables come from
+  --snapshots6   six snapshots: hold MODE in Snapshot mode (tools/hxfx_snap6.py); with --tag (implied) or --amps.
+            Presets saved with snapshot 5 or 6 load their snapshots only on a build with this option
 """
 import hashlib
 import os
@@ -103,10 +105,11 @@ def main():
     unit = STOCK_MD5[md5]
     print(f"stock firmware: {unit.replace('_', ' ')} 3.80.0")
     amps = os.path.abspath(argv[argv.index("--amps") + 1]) if "--amps" in argv else None
-    tag = "--tag" in argv or amps is not None
+    snap6 = "--snapshots6" in argv
+    tag = "--tag" in argv or amps is not None or snap6
     if tag and unit != "HX_Effects":
-        sys.exit("--tag and --amps are for the HX Effects only.")
-    feats = ["nam", "amps", "preamps", "cabs"] if amps else ["nam"]
+        sys.exit("--tag, --amps and --snapshots6 are for the HX Effects only.")
+    feats = (["nam", "amps", "preamps", "cabs"] if amps else ["nam"]) + (["snap6"] if snap6 else [])
     name = builds.find("hxfx", feats, variant="tag2")["out"] if tag else f"{unit}_v3.80.0_NAM_A2_Lite.hxf"
     out = os.path.abspath(argv[argv.index("-o") + 1]) if "-o" in argv else os.path.join(HERE, "build", name)
     build = os.path.join(HERE, "build")
@@ -132,6 +135,9 @@ def main():
         else:
             run(py, "tools/hxfx_tag.py", image, tagged, "nam")
         os.replace(tagged, image)
+        if snap6:
+            run(py, "tools/hxfx_snap6.py", image, tagged)
+            os.replace(tagged, image)
     report = run(py, "tools/l6ia_verify.py", image)
     if "ALL OK" not in report:
         sys.exit("build.py: the image failed its checksum check")

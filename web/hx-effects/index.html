@@ -84,6 +84,7 @@ td.num { font-family: var(--mono); font-variant-numeric: tabular-nums; white-spa
 .s6info { border-left: 3px solid var(--accent); padding: 2px 0 2px 14px; font-size: 14px; color: var(--muted); }
 .s6info p, .s6info ul { margin: 6px 0; }
 .s6info b { color: var(--ink); }
+.s6info b.warn { color: var(--warn); }
 .kind, .namopts { display: grid; gap: 10px; }
 [hidden] { display: none !important; }
 .kind { padding-bottom: 10px; border-bottom: 1px solid var(--rule); }
@@ -127,6 +128,13 @@ footer { color: var(--muted); font-size: 14px; display: grid; gap: 8px; border-t
             <p><b>No run from RAM</b> on the HX Effects: install it with Line 6 Central. <b>Recovery:</b> hold <b>&gt;</b> while turning it on (update mode) and install the stock file with Line 6 Central.</p>
           </div>
           <label class="opt" id="fwampsopt"><input type="checkbox" id="fwamps"> <span><b>Helix amps, preamps and classic cabs</b> <i>(experimental)</i>: the HX Stomp's 111 amps and its preamps under <b>Wah &gt; Amps + Preamps</b> (up to three amps a preset), and the 41 classic cabs under <b>EQ &gt; Cabs</b>. Needs Line 6's <code>HX_Stomp_v3.80.0_0x103966115.hxf</code> as well (about 45 MB, free from Line 6), where their menus and settings come from. Installed and played on an HX Effects.</span></label>
+          <label class="opt" id="fwsixopt"><input type="checkbox" id="fwsix"> <span><b>Six snapshots</b>: hold <b>MODE</b> while in Snapshot mode for snapshots 1&ndash;6 on the footswitches · <i>tested</i> with the amps, preamps and cabs (installed and played on an HX Effects); <i>experimental</i> without them. Read the warning before you use it.</span></label>
+          <div class="s6info" id="s6info" hidden>
+            <p><b>How to use it.</b> Go to Snapshot mode (from Preset mode, press <b>FS1</b> and <b>FS4</b> together), then hold <b>MODE</b>. The bottom row <b>FS4 FS5 FS6</b> is snapshots <b>1 2 3</b> and the top row <b>FS1 FS2 FS3</b> is <b>4 5 6</b>. Hold MODE again for the normal four. Everywhere else, holding MODE still opens Pedal Edit.</p>
+            <p><b>Saving.</b> Snapshots 5 and 6 are saved inside the preset when you save on the pedal. The first time you pick one, it starts as a copy of the snapshot that is playing. If changes to a snapshot are lost when you switch, set <b>Snapshot Edits</b> to <b>Recall</b> in Global Settings.</p>
+            <p><b class="warn">Warning: these presets need this firmware.</b> A preset saved with snapshot 5 or 6 won't load its snapshots properly on any other firmware: Line 6's own, or a build from this page without this option. Before you change firmware, remove snapshots 5 and 6 from those presets with <a href="../pod-go/companion.html">HX-Companion</a> and save them. Presets that only use 1&ndash;4 aren't affected.</p>
+            <p><b>HX Edit</b> sees only snapshots 1&ndash;4. Expect copying, exporting or restoring a preset with HX Edit to lose 5 and 6 (not tested).</p>
+          </div>
           <p class="small">Every build carries a feature tag, so <a href="../pod-go/companion.html">HX-Companion</a> knows what your firmware has and offers it.</p>
           <label class="drop" id="fwdrop" tabindex="0" for="fwpick">
             <strong id="fwdroptitle">Drop HX_Effects_v3.80.0_0xd97239907.hxf here</strong>
@@ -142,7 +150,8 @@ footer { color: var(--muted); font-size: 14px; display: grid; gap: 8px; border-t
         <details><summary>Prefer the command line?</summary>
         <pre>python3 build.py HX_Effects_v3.80.0_0xd97239907.hxf --tag
 python3 build.py HX_Effects_v3.80.0_0xd97239907.hxf --amps HX_Stomp_v3.80.0_0x103966115.hxf</pre>
-        <p class="small">The same bytes as this page (<code>build.py</code>, <code>tools/effects.py</code>, <code>tools/hxfx_tag.py</code>, <code>tools/hx_effects_amps.py</code>), checked against the pins in <code>builds.json</code>. With no option, <code>build.py</code> makes the untagged build, pinned MD5 <code>82fe40cd5aba6e190df339fef822af3e</code>.</p></details></div></li>
+        <p class="small">Add <code>--snapshots6</code> to either one for six snapshots.</p>
+        <p class="small">The same bytes as this page (<code>build.py</code>, <code>tools/effects.py</code>, <code>tools/hxfx_tag.py</code>, <code>tools/hx_effects_amps.py</code>, <code>tools/hxfx_snap6.py</code>), checked against the pins in <code>builds.json</code>. With no option, <code>build.py</code> makes the untagged build, pinned MD5 <code>82fe40cd5aba6e190df339fef822af3e</code>.</p></details></div></li>
       <li><div><h3>Install with Line 6 Central</h3><p>Quit HX Edit. Open <b>Line 6 Central</b>, install from a local file and pick the built file. Don't unplug until it has restarted. Presets and IRs stay.</p></div></li>
       <li><div><h3>Convert your captures</h3><p>On the <a href="../pod-go/converter.html">converter page</a>: drop in NAM <b>A2 Lite</b> captures (48 kHz) and download the .wav files. Nothing is uploaded. The same <code>.wav</code> files as the POD Go, imported as User IRs in HX Edit.</p></div></li>
     </ol>
@@ -159,6 +168,8 @@ python3 build.py HX_Effects_v3.80.0_0xd97239907.hxf --amps HX_Stomp_v3.80.0_0x10
       <tr><th>File</th><th>What it adds</th><th>How to make it</th><th>Label</th><th>Tag</th><th>MD5</th></tr>
       <tr><td><code>HXE380_NAM.hxf</code></td><td>NAM A2 Lite and the feature tag</td><td>page: the plain build<br><code>build.py HX_Effects_v3.80.0_0xd97239907.hxf --tag</code></td><td>experimental</td><td><code>d972f01</code></td><td class="num">48f9e5194d85951704c21da8f613209b</td></tr>
       <tr><td><code>HXE380_NAM-AMP-PRE-CAB.hxf</code></td><td>NAM A2 Lite, Helix amps and preamps, the 41 classic cabs, and the feature tag</td><td>page: <b>Helix amps, preamps and classic cabs</b> ticked, with the HX Stomp 3.80.0 file<br><code>build.py HX_Effects_v3.80.0_0xd97239907.hxf --amps HX_Stomp_v3.80.0_0x103966115.hxf</code></td><td>experimental</td><td><code>d972f0f</code></td><td class="num">f8dc340f21d1e7fd4e714acf996b21ae</td></tr>
+      <tr><td><code>HXE380_NAM-6SNAP.hxf</code></td><td>NAM A2 Lite, six snapshots, and the feature tag</td><td>page: <b>Six snapshots</b> ticked<br><code>build.py HX_Effects_v3.80.0_0xd97239907.hxf --snapshots6</code></td><td>experimental</td><td><code>d972f21</code></td><td class="num">12a174187dfd6f60bc9a6f6a91c9cbb5</td></tr>
+      <tr><td><code>HXE380_NAM-AMP-PRE-CAB-6SNAP.hxf</code></td><td>NAM A2 Lite, Helix amps and preamps, the 41 classic cabs, six snapshots, and the feature tag</td><td>page: both options ticked, with the HX Stomp 3.80.0 file<br><code>build.py HX_Effects_v3.80.0_0xd97239907.hxf --amps HX_Stomp_v3.80.0_0x103966115.hxf --snapshots6</code></td><td>tested</td><td><code>d972f2f</code></td><td class="num">1f6da0ca4c26a4c99c363b242308f511</td></tr>
       <tr><td><code>HX_Effects_v3.80.0_NAM_A2_Lite.hxf</code></td><td>NAM A2 Lite, no feature tag (HX-Companion sees stock firmware)</td><td>command line only<br><code>build.py HX_Effects_v3.80.0_0xd97239907.hxf (no option)</code></td><td>experimental</td><td><code>d972399</code></td><td class="num">82fe40cd5aba6e190df339fef822af3e</td></tr>
     </table></div>
   </section>
@@ -190,14 +201,17 @@ python3 build.py HX_Effects_v3.80.0_0xd97239907.hxf --amps HX_Stomp_v3.80.0_0x10
     drop.classList.add("busy");
     return;
   }
-  var amps = $("fwamps"), have = { fx: null, stomp: null };
+  var amps = $("fwamps"), six = $("fwsix"), have = { fx: null, stomp: null };
   function dropTitle() {
     $("fwdroptitle").textContent = amps.checked
       ? (have.fx ? "Now drop HX_Stomp_v3.80.0_0x103966115.hxf" : have.stomp ? "Now drop HX_Effects_v3.80.0_0xd97239907.hxf" : "Drop both files here: HX Effects and HX Stomp 3.80.0")
       : "Drop HX_Effects_v3.80.0_0xd97239907.hxf here";
     $("fwdropsize").textContent = amps.checked ? "or click to choose both · about 4 MB and 45 MB · they stay on this computer" : "or click to choose · about 4 MB · it stays on this computer";
   }
+  function sixInfo() { $("s6info").hidden = !six.checked; }
   amps.addEventListener("change", function () { have.stomp = null; dropTitle(); });
+  six.addEventListener("change", sixInfo);
+  sixInfo();                                 // the browser may bring the page back with the box ticked
   function take(buf, name) {                 // -> true once everything needed is here
     if (name && /\.nam$/i.test(name)) { status("bad", "That's a NAM capture, not firmware.", " Captures go on the converter page. Here, drop Line 6's firmware file (it ends in .hxf)."); return false; }
     if (buf.byteLength >= 2e6 && buf.byteLength < 20e6) { have.fx = buf; }
@@ -214,7 +228,7 @@ python3 build.py HX_Effects_v3.80.0_0xd97239907.hxf --amps HX_Stomp_v3.80.0_0x10
     return true;
   }
   function start() {
-    var buf = have.fx, stomp = amps.checked ? have.stomp : null;
+    var buf = have.fx, stomp = amps.checked ? have.stomp : null, want6 = six.checked;
     have = { fx: null, stomp: null };
     dropTitle();                             // both files are in: stop asking for the second one
     if (url) { URL.revokeObjectURL(url); url = null; }
@@ -225,11 +239,14 @@ python3 build.py HX_Effects_v3.80.0_0xd97239907.hxf --amps HX_Stomp_v3.80.0_0x10
       var m = e.data;
       if (m.type === "progress") status("work", "Building…", " Step " + m.step + " of " + m.of + ": " + m.text);
       else if (m.type === "log") log.textContent += m.text;
-      else if (m.type === "done") {
+      else if (m.type === "done" && want6 && !m.snap6) {      // the browser kept an older firmware-worker.js
+        reset();
+        status("bad", "Built without six snapshots.", " Your browser is using an older copy of this page's builder. Reload the page and build again.");
+      } else if (m.type === "done") {
         reset();
         url = URL.createObjectURL(new Blob([m.bytes], { type: "application/octet-stream" }));
         save.href = url; save.download = m.file; done.hidden = false;
-        if (m.pinned && m.hxfx) status("ok", "Verified: your HX Effects firmware is ready.", " It is byte for byte the project's " + (m.amps ? "NAM, amps, preamps and cabs" : "NAM A2 Lite") + " build (MD5 " + m.md5 + "): " + (m.amps ? "the build tested on the project's HX Effects, preset freeze fix included" : "the build installed and played on an HX Effects, with the preset freeze fix and the feature tag for HX-Companion added") + (m.label === "experimental" ? " (experimental)" : "") + ". Download it, then install it with Line 6 Central (install from a local file). NAM is under Distortion > Mono" + (m.amps ? "; amps and preamps under Wah > Amps + Preamps; cabs under EQ > Cabs." : "."));
+        if (m.pinned && m.hxfx) status("ok", "Verified: your HX Effects firmware is ready.", " It is byte for byte the project's " + (m.amps ? "NAM, amps, preamps and cabs" : "NAM A2 Lite") + (m.snap6 ? " with six snapshots" : "") + " build (MD5 " + m.md5 + "): " + (m.snap6 ? (m.amps ? "this exact file was installed and played on an HX Effects" : "the same six-snapshot code that was installed and played on an HX Effects, without the amps; this file itself has not been installed") : m.amps ? "the build tested on the project's HX Effects, preset freeze fix included" : "the build installed and played on an HX Effects, with the preset freeze fix and the feature tag for HX-Companion added") + (m.label === "experimental" ? " (experimental)" : "") + ". Download it, then install it with Line 6 Central (install from a local file). NAM is under Distortion > Mono" + (m.amps ? "; amps and preamps under Wah > Amps + Preamps; cabs under EQ > Cabs." : ".") + (m.snap6 ? " For six snapshots, hold MODE in Snapshot mode. Presets saved with snapshot 5 or 6 need a six-snapshot build." : ""));
         else status("bad", "Built, but not the tested file.", " Every checksum passed, but the result differs from the tested build (MD5 " + m.md5 + "). That shouldn't happen: please report it before installing.");
       } else if (m.type === "error") {
         reset();
@@ -239,7 +256,7 @@ python3 build.py HX_Effects_v3.80.0_0xd97239907.hxf --amps HX_Stomp_v3.80.0_0x10
         else status("bad", "The build stopped.", " Nothing was written. Check your internet connection (the tools download the first time) and try again; the technical details say what happened. " + m.text.slice(0, 300));
       }
     };
-    worker.postMessage({ stock: buf, hxfx: true, stomp: stomp }, stomp ? [buf, stomp] : [buf]);
+    worker.postMessage({ stock: buf, hxfx: true, stomp: stomp, snap6: six.checked }, stomp ? [buf, stomp] : [buf]);
   }
   function fromFile(f) {
     if (!f) return;
@@ -248,7 +265,7 @@ python3 build.py HX_Effects_v3.80.0_0xd97239907.hxf --amps HX_Stomp_v3.80.0_0x10
     r.onerror = function () { status("bad", "The file couldn't be read.", " Choose it again; if it's on a USB stick or network drive, copy it to this computer first."); };
     r.readAsArrayBuffer(f);
   }
-  window.hxfxBuild = function (buf, stomp) { have = { fx: buf, stomp: stomp || null }; amps.checked = !!stomp; start(); };   // for testing
+  window.hxfxBuild = function (buf, stomp, snap6) { have = { fx: buf, stomp: stomp || null }; amps.checked = !!stomp; six.checked = !!snap6; sixInfo(); start(); };   // for testing
   function fromFiles(list) { Array.prototype.forEach.call(list || [], fromFile); }
   pick.addEventListener("change", function () { fromFiles(pick.files); pick.value = ""; });
   drop.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick.click(); } });

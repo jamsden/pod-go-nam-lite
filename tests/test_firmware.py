@@ -43,8 +43,10 @@ def test_build(tmp_path, env):
 # The HX Effects with its feature tag (--tag, tools/hxfx_tag.py), and with the Helix amps, preamps and classic cabs
 # (--amps, tools/hx_effects_amps.py, from the user's own HX Stomp 3.80.0 file). Both must be the very bytes pinned in
 # builds.json (variant tag2): the amps build is the image tested on the owner's HX Effects but for its tag.
-@pytest.mark.parametrize("opt,feats", [(["--tag"], ["nam"]), (["--amps"], ["nam", "amps", "preamps", "cabs"])])
-def test_build_hxfx_tagged(tmp_path, opt, feats):
+# --snapshots6 (tools/hxfx_snap6.py) on either: with the amps, the very file installed on the owner's HX Effects.
+@pytest.mark.parametrize("six", [False, True], ids=["four", "six"])
+@pytest.mark.parametrize("opt,feats", [(["--tag"], ["nam"]), (["--amps"], ["nam", "amps", "preamps", "cabs"])], ids=["nam", "amps"])
+def test_build_hxfx_tagged(tmp_path, opt, feats, six):
     stock = os.environ.get("HX_EFFECTS_HXF")
     if not stock:
         pytest.skip("HX_EFFECTS_HXF is not set")
@@ -53,6 +55,8 @@ def test_build_hxfx_tagged(tmp_path, opt, feats):
         if not stomp:
             pytest.skip("HX_STOMP_HXF is not set (the amps come from the HX Stomp's file)")
         opt = opt + [stomp]
+    if six:
+        opt, feats = opt + ["--snapshots6"], feats + ["snap6"]
     out = tmp_path / "out.hxf"
     r = subprocess.run([sys.executable, str(ROOT / "build.py"), stock, *opt, "-o", str(out), "--no-check"],
                        capture_output=True, text=True, cwd=ROOT)
