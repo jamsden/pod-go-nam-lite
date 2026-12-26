@@ -85,6 +85,14 @@ td.num { font-family: var(--mono); font-variant-numeric: tabular-nums; white-spa
 .s6info p, .s6info ul { margin: 6px 0; }
 .s6info b { color: var(--ink); }
 .s6info b.warn { color: var(--warn); }
+/* feature pills: every feature has its own colour and its own place, so they line up from row to row */
+.pills { display: grid; grid-template-columns: repeat(3, 74px); gap: 6px; }
+.pill { --c: #ec7bb6; font: 600 12px/22px var(--body); text-align: center; white-space: nowrap; border-radius: 999px;
+  color: var(--c); border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); background: color-mix(in srgb, var(--c) 14%, transparent); }
+.pill.nam { grid-area: 1 / 1; } .pill.amps { --c: #8fa8ff; grid-area: 2 / 1; } .pill.pre { --c: #c29bff; grid-area: 2 / 2; }
+.pill.six { --c: #5fe0db; grid-area: 1 / 2; } .pill.cabs { --c: #7ed8a0; grid-area: 2 / 3; }
+.yours { display: flex; align-items: center; gap: 14px; font-size: 15px; }
+.yours .pills { display: flex; flex-wrap: wrap; } .yours .pill { width: 74px; } .yours b { white-space: nowrap; }
 .kind, .namopts { display: grid; gap: 10px; }
 [hidden] { display: none !important; }
 .kind { padding-bottom: 10px; border-bottom: 1px solid var(--rule); }
@@ -135,6 +143,7 @@ footer { color: var(--muted); font-size: 14px; display: grid; gap: 8px; border-t
             <p><b class="warn">Warning: these presets need this firmware.</b> A preset saved with snapshot 5 or 6 won't load its snapshots properly on any other firmware: Line 6's own, or a build from this page without this option. Before you change firmware, remove snapshots 5 and 6 from those presets with <a href="../pod-go/companion.html">HX-Companion</a> and save them. Presets that only use 1&ndash;4 aren't affected.</p>
             <p><b>HX Edit</b> sees only snapshots 1&ndash;4. Expect copying, exporting or restoring a preset with HX Edit to lose 5 and 6 (not tested).</p>
           </div>
+          <div class="yours" role="status"><b>Your build</b><div class="pills" id="yourpills"><span class="pill nam" title="NAM A2 Lite">NAM</span> <span class="pill six" title="Six snapshots" hidden>6 Snaps</span> <span class="pill amps" title="The HX Stomp's 111 amps" hidden>Amps</span> <span class="pill pre" title="The HX Stomp's preamps" hidden>Preamps</span> <span class="pill cabs" title="The 41 classic cabs" hidden>Cabs</span></div></div>
           <p class="small">Every build carries a feature tag, so <a href="../pod-go/companion.html">HX-Companion</a> knows what your firmware has and offers it.</p>
           <label class="drop" id="fwdrop" tabindex="0" for="fwpick">
             <strong id="fwdroptitle">Drop HX_Effects_v3.80.0_0xd97239907.hxf here</strong>
@@ -164,12 +173,14 @@ python3 build.py HX_Effects_v3.80.0_0xd97239907.hxf --amps HX_Stomp_v3.80.0_0x10
       MD5 matches. <b>Tested</b>: that exact file was installed and played on an HX Effects. <b>Experimental</b>: the same image was installed
       with an earlier feature tag (only the tag and checksums differ), or the build is still being proven. Install any of them with
       Line 6 Central, as above; <a href="#recovery">Recovery</a> is the same for all.</p>
+    <p><b>NAM</b> is NAM A2 Lite. <b>Amps</b>, <b>Preamps</b> and <b>Cabs</b> are the HX Stomp's 111 amps, its preamps and the 41 classic
+      cabs. <b>6 Snaps</b> is six snapshots. Every build also carries the feature tag for HX-Companion.</p>
     <div style="overflow-x:auto"><table>
       <tr><th>File</th><th>What it adds</th><th>How to make it</th><th>Label</th><th>Tag</th><th>MD5</th></tr>
-      <tr><td><code>HXE380_NAM.hxf</code></td><td>NAM A2 Lite and the feature tag</td><td>page: the plain build<br><code>build.py HX_Effects_v3.80.0_0xd97239907.hxf</code></td><td>experimental</td><td><code>d972f01</code></td><td class="num">48f9e5194d85951704c21da8f613209b</td></tr>
-      <tr><td><code>HXE380_NAM-AMP-PRE-CAB.hxf</code></td><td>NAM A2 Lite, Helix amps and preamps, the 41 classic cabs, and the feature tag</td><td>page: <b>Helix amps, preamps and classic cabs</b> ticked, with the HX Stomp 3.80.0 file<br><code>build.py HX_Effects_v3.80.0_0xd97239907.hxf --amps HX_Stomp_v3.80.0_0x103966115.hxf</code></td><td>experimental</td><td><code>d972f0f</code></td><td class="num">f8dc340f21d1e7fd4e714acf996b21ae</td></tr>
-      <tr><td><code>HXE380_NAM-6SNAP.hxf</code></td><td>NAM A2 Lite, six snapshots, and the feature tag</td><td>page: <b>Six snapshots</b> ticked<br><code>build.py HX_Effects_v3.80.0_0xd97239907.hxf --snapshots6</code></td><td>experimental</td><td><code>d972f21</code></td><td class="num">12a174187dfd6f60bc9a6f6a91c9cbb5</td></tr>
-      <tr><td><code>HXE380_NAM-AMP-PRE-CAB-6SNAP.hxf</code></td><td>NAM A2 Lite, Helix amps and preamps, the 41 classic cabs, six snapshots, and the feature tag</td><td>page: both options ticked, with the HX Stomp 3.80.0 file<br><code>build.py HX_Effects_v3.80.0_0xd97239907.hxf --amps HX_Stomp_v3.80.0_0x103966115.hxf --snapshots6</code></td><td>tested</td><td><code>d972f2f</code></td><td class="num">1f6da0ca4c26a4c99c363b242308f511</td></tr>
+      <tr><td><code>HXE380_NAM.hxf</code></td><td><div class="pills"><span class="pill nam" title="NAM A2 Lite">NAM</span></div></td><td>page: the plain build<br><code>build.py HX_Effects_v3.80.0_0xd97239907.hxf</code></td><td>experimental</td><td><code>d972f01</code></td><td class="num">48f9e5194d85951704c21da8f613209b</td></tr>
+      <tr><td><code>HXE380_NAM-AMP-PRE-CAB.hxf</code></td><td><div class="pills"><span class="pill nam" title="NAM A2 Lite">NAM</span> <span class="pill amps" title="The HX Stomp's 111 amps">Amps</span> <span class="pill pre" title="The HX Stomp's preamps">Preamps</span> <span class="pill cabs" title="The 41 classic cabs">Cabs</span></div></td><td>page: <b>Helix amps, preamps and classic cabs</b> ticked, with the HX Stomp 3.80.0 file<br><code>build.py HX_Effects_v3.80.0_0xd97239907.hxf --amps HX_Stomp_v3.80.0_0x103966115.hxf</code></td><td>experimental</td><td><code>d972f0f</code></td><td class="num">f8dc340f21d1e7fd4e714acf996b21ae</td></tr>
+      <tr><td><code>HXE380_NAM-6SNAP.hxf</code></td><td><div class="pills"><span class="pill nam" title="NAM A2 Lite">NAM</span> <span class="pill six" title="Six snapshots">6 Snaps</span></div></td><td>page: <b>Six snapshots</b> ticked<br><code>build.py HX_Effects_v3.80.0_0xd97239907.hxf <span style="white-space:nowrap">--snapshots6</span></code></td><td>experimental</td><td><code>d972f21</code></td><td class="num">12a174187dfd6f60bc9a6f6a91c9cbb5</td></tr>
+      <tr><td><code>HXE380_NAM-AMP-PRE-CAB-6SNAP.hxf</code></td><td><div class="pills"><span class="pill nam" title="NAM A2 Lite">NAM</span> <span class="pill six" title="Six snapshots">6 Snaps</span> <span class="pill amps" title="The HX Stomp's 111 amps">Amps</span> <span class="pill pre" title="The HX Stomp's preamps">Preamps</span> <span class="pill cabs" title="The 41 classic cabs">Cabs</span></div></td><td>page: both options ticked, with the HX Stomp 3.80.0 file<br><code>build.py HX_Effects_v3.80.0_0xd97239907.hxf --amps HX_Stomp_v3.80.0_0x103966115.hxf <span style="white-space:nowrap">--snapshots6</span></code></td><td>tested</td><td><code>d972f2f</code></td><td class="num">1f6da0ca4c26a4c99c363b242308f511</td></tr>
     </table></div>
   </section>
 
@@ -207,15 +218,20 @@ python3 build.py HX_Effects_v3.80.0_0xd97239907.hxf --amps HX_Stomp_v3.80.0_0x10
       : "Drop HX_Effects_v3.80.0_0xd97239907.hxf here";
     $("fwdropsize").textContent = amps.checked ? "or click to choose both · about 4 MB and 45 MB · they stay on this computer" : "or click to choose · about 4 MB · it stays on this computer";
   }
-  function sixInfo() { $("s6info").hidden = !six.checked; }
-  amps.addEventListener("change", function () { have.stomp = null; dropTitle(); });
-  six.addEventListener("change", sixInfo);
-  sixInfo();                                 // the browser may bring the page back with the box ticked
+  function options() {
+    $("s6info").hidden = !six.checked;
+    Array.prototype.forEach.call($("yourpills").children, function (p) {
+      p.hidden = !(p.classList.contains("nam") || (p.classList.contains("six") ? six.checked : amps.checked));
+    });
+  }
+  amps.addEventListener("change", function () { have.stomp = null; dropTitle(); options(); });
+  six.addEventListener("change", options);
+  options();                                 // the browser may bring the page back with the box ticked
   function take(buf, name) {                 // -> true once everything needed is here
     if (name && /\.nam$/i.test(name)) { status("bad", "That's a NAM capture, not firmware.", " Captures go on the converter page. Here, drop Line 6's firmware file (it ends in .hxf)."); return false; }
     if (buf.byteLength >= 2e6 && buf.byteLength < 20e6) { have.fx = buf; }
     else if (buf.byteLength >= 20e6 && buf.byteLength <= 80e6 && (amps.checked || /stomp/i.test(name || ""))) {
-      if (!amps.checked) { amps.checked = true; }
+      if (!amps.checked) { amps.checked = true; options(); }
       have.stomp = buf;
     } else if (buf.byteLength >= 20e6 && buf.byteLength <= 80e6) {
       status("bad", "That's the POD Go firmware (or the HX Stomp's).", " This page needs Line 6's stock HX_Effects_v3.80.0_0xd97239907.hxf. For the POD Go, use the POD Go page (in the menu above). The HX Stomp file is only needed with the amps option ticked.");
@@ -264,7 +280,7 @@ python3 build.py HX_Effects_v3.80.0_0xd97239907.hxf --amps HX_Stomp_v3.80.0_0x10
     r.onerror = function () { status("bad", "The file couldn't be read.", " Choose it again; if it's on a USB stick or network drive, copy it to this computer first."); };
     r.readAsArrayBuffer(f);
   }
-  window.hxfxBuild = function (buf, stomp, snap6) { have = { fx: buf, stomp: stomp || null }; amps.checked = !!stomp; six.checked = !!snap6; sixInfo(); start(); };   // for testing
+  window.hxfxBuild = function (buf, stomp, snap6) { have = { fx: buf, stomp: stomp || null }; amps.checked = !!stomp; six.checked = !!snap6; options(); start(); };   // for testing
   function fromFiles(list) { Array.prototype.forEach.call(list || [], fromFile); }
   pick.addEventListener("change", function () { fromFiles(pick.files); pick.value = ""; });
   drop.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick.click(); } });
