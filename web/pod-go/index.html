@@ -163,6 +163,7 @@ footer { color: var(--muted); font-size: 14px; display: grid; gap: 8px; border-t
             </ul>
             <p>To copy or move a preset that uses 5 and 6, save it to the new slot on the POD Go itself.</p>
           </div>
+          <div class="yours" role="status"><b>Your build</b><div class="pills" id="yourpills"><span class="pill nam" title="NAM A2 Lite">NAM</span> <span class="pill six" title="Six snapshots" hidden>6 Snaps</span> <span class="pill names" title="Capture names on the Model knob">Names</span> <span class="pill ed" title="ToneShift Edition boot screen" hidden>Edition</span> <span class="pill fx5" title="Five more effects" hidden>5 More FX</span></div></div>
           <label class="drop" id="fwdrop" tabindex="0" for="fwpick">
             <strong id="fwdroptitle">Drop POD_Go_v2.50.0_0x6e984472.hxf here</strong>
             <span id="fwdropsize">or click to choose · about 45 MB · it stays on this computer</span>
@@ -316,8 +317,11 @@ footer { color: var(--muted); font-size: 14px; display: grid; gap: 8px; border-t
     var six = $("fwkindsix").checked;
     $("namopts").hidden = six;
     $("s6info").hidden = !(six || $("fwsnap6").checked);
+    var on = { nam: !six, names: !six, six: six || $("fwsnap6").checked, ed: !six && $("fwedition").checked, fx5: !six && $("fwhidden").checked };
+    Array.prototype.forEach.call($("yourpills").children, function (p) { p.hidden = !on[p.classList[1]]; });
   }
-  ["fwsnap6", "fwkindnam", "fwkindsix"].forEach(function (id) { $(id).addEventListener("change", kind); });
+  kind();                                    // the browser may bring the page back with boxes ticked
+  ["fwsnap6", "fwkindnam", "fwkindsix", "fwedition", "fwhidden"].forEach(function (id) { $(id).addEventListener("change", kind); });
   window.podgoBuild = start;                 // for testing: podgoBuild(arrayBuffer)
   pick.addEventListener("change", function () { fromFile(pick.files[0]); pick.value = ""; });
   drop.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick.click(); } });

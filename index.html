@@ -41,7 +41,7 @@ header { display: grid; gap: 12px; }
 .dev img { width: 88px; height: 64px; object-fit: contain; flex: none; }
 .dev h2 { font-family: var(--display); font-size: 26px; line-height: 1.1; }
 .dev .fw { font: 500 12px/1.2 var(--mono); color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
-.feats { list-style: none; padding: 0; display: grid; gap: 8px; }
+.feats { list-style: none; padding: 0; display: grid; gap: 8px; align-content: start; }
 .feats li { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; font-size: 15px; border-bottom: 1px solid var(--rule); padding-bottom: 7px; }
 .feats li span:first-child { color: var(--ink); }
 .chip { flex: none; font: 500 11px/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; padding: 4px 7px; border-radius: 5px; border: 1px solid; }
@@ -106,6 +106,7 @@ footer { color: var(--muted); font-size: 14px; display: grid; gap: 8px; border-t
     <article class="dev">
       <div class="top"><img src="web/pod-go/devices/podgo.webp" alt=""><div><h2>POD Go</h2><div class="fw">POD Go · Wireless · firmware 2.50</div></div></div>
       <div class="eyebrow">What you can add</div>
+      <div class="pills"><span class="pill nam" title="NAM A2 Lite">NAM</span> <span class="pill six" title="Six snapshots">6 Snaps</span> <span class="pill names" title="Capture names on the Model knob">Names</span> <span class="pill ed" title="ToneShift Edition boot screen">Edition</span> <span class="pill fx5" title="Five more effects">5 More FX</span></div>
       <ul class="feats">
         <li><span>NAM A2 Lite in the amp block</span><span class="chip t">Tested</span></li>
         <li><span>Capture names on the Model knob</span><span class="chip t">Tested</span></li>
@@ -120,12 +121,14 @@ footer { color: var(--muted); font-size: 14px; display: grid; gap: 8px; border-t
     <article class="dev">
       <div class="top"><img src="web/pod-go/devices/hxfx.webp" alt=""><div><h2>HX Effects</h2><div class="fw">Firmware 3.80.0</div></div></div>
       <div class="eyebrow">What you can add</div>
+      <div class="pills"><span class="pill nam" title="NAM A2 Lite">NAM</span> <span class="pill six" title="Six snapshots">6 Snaps</span> <span class="pill amps" title="The HX Stomp's 111 amps">Amps</span> <span class="pill pre" title="The HX Stomp's preamps">Preamps</span> <span class="pill cabs" title="The 41 classic cabs">Cabs</span></div>
       <ul class="feats">
         <li><span>NAM A2 Lite (Distortion &gt; Mono), up to three a preset</span><span class="chip t">Tested</span></li>
         <li><span>Capture names on the Model knob</span><span class="chip t">Tested</span></li>
         <li><span>Feature tag: HX-Companion knows your build</span><span class="chip e">Experimental</span></li>
         <li><span>HX-Companion: editing, IRs, MORF-X, TONE3000</span><span class="chip e">Experimental</span></li>
         <li><span>Helix amps, preamps and classic cabs</span><span class="chip e">Experimental</span></li>
+        <li><span>Six snapshots (hold MODE in Snapshot mode)</span><span class="chip t">Tested</span></li>
       </ul>
       <div class="acts"><a class="btn" href="web/hx-effects/#build">Build my firmware</a><a class="btn ghost" href="web/pod-go/converter.html">Converter</a><a class="btn ghost" href="web/hx-effects/#recovery">Recovery</a></div>
     </article>
@@ -146,6 +149,7 @@ footer { color: var(--muted); font-size: 14px; display: grid; gap: 8px; border-t
     <article class="dev">
       <div class="top"><img src="web/pod-go/devices/stomp.webp" alt=""><div><h2>HX Stomp</h2><div class="fw">Stomp · Stomp XL · firmware 3.80.0</div></div></div>
       <div class="eyebrow">What you can add · testers wanted</div>
+      <div class="pills"><span class="pill nam" title="NAM A2 Lite">NAM</span></div>
       <ul class="feats">
         <li><span>NAM A2 Lite (Amp &gt; NAM) on the HX Stomp</span><span class="chip e">Experimental</span></li>
         <li><span>NAM A2 Lite on the HX Stomp XL</span><span class="chip e">Tester wanted</span></li>
