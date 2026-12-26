@@ -50,7 +50,7 @@ var BUILT_MD5_ONLY6 = "e7000fe0b8a92e862488f0b347787b41";
 // tests/test_podgo_build.py keeps these equal to build.py, tools/effects.py and tests/test_firmware.py.
 var HXFX_STOCK_MD5 = "7c2ebdf1bffb6bcc5f89dda97f91e40c";
 // the untagged build (build.py with no option); the page builds the tagged ones (builds.json variant tag2)
-var HXFX_BUILT_MD5 = "2efb98791581b67116ba82c5ecd30ea2";
+var HXFX_BUILT_MD5 = "82fe40cd5aba6e190df339fef822af3e";
 var HXFX_KERNEL_ARGS = ["--mid-sweep", "--effects"];
 var HXFX_OUT_NAME = "HX_Effects_v3.80.0_NAM_A2_Lite.hxf";
 var EDITION_SOURCES = ["podgo/splash.py", "art/nam-a2-edition/wired.png", "art/nam-a2-edition/wireless.png"];

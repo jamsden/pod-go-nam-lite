@@ -26,7 +26,7 @@ Steps:
   4. tools/l6ia_verify.py: every checksum of the result
   5. tools/hxf.py pack: the .hxf
 
-HX Effects options (the default is upstream's build, byte for byte):
+HX Effects options (the default is upstream's build plus the preset freeze fix, tools/effects.py):
   --tag     the feature tag d972f01, so HX-Companion knows NAM is installed (tools/hxfx_tag.py)
   --amps F  Helix amps, preamps and the 41 classic cabs as well, tag d972f0f (tools/hx_effects_amps.py); F is
             Line 6's own HX Stomp 3.80.0 file, where the amps' menus and tables come from

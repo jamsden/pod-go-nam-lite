@@ -3,6 +3,16 @@
 Major changes, newest first. The repository has no version numbers, so each entry is dated and names its commit. Status labels follow the README: "ran on" means a person ran that build on that unit.
 
 
+## Next release: HX Effects no longer freezes when changing presets
+
+- **Fixed: changing presets could freeze the whole HX Effects** until it was turned off and on, with every build made
+  here so far (NAM on its own, and NAM with amps, preamps and cabs), even in presets without NAM. The cause was this
+  project's code for showing knob values (`tools/effects.py`, one byte), not Line 6's firmware. Build your firmware
+  again on the [HX Effects page](web/hx-effects/) and install it.
+- Ran on an HX Effects: 714 preset changes with no freeze, on the NAM, amps, preamps and cabs build. The NAM-only
+  build has the same fix; it hasn't been installed.
+- All three HX Effects pins changed; the old MD5s are in the notes in `builds.json`.
+
 ## 2026-12-23: HX Stomp and Stomp XL setup page is back
 
 - **[HX Stomp page](web/hx-stomp/)**: builds NAM A2 Lite for the HX Stomp or HX Stomp XL 3.80.0 in the browser, from your own

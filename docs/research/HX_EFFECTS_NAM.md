@@ -13,6 +13,14 @@ owner's own stock file should give a byte-identical copy of upstream's image (MD
 and has never run on an HX Effects. So the first test is either an installed build (recoverable with
 Line 6 Updater) or a RAM loader port first (safer, more work).
 
+## Update (2026-12-26): preset freeze found and fixed
+
+The builds described below could freeze the unit when changing presets. `CAVE_CODE` helper 3 in `tools/effects.py`
+wraps the stock value look-up (0x28113528) and returned 0 even when the look-up failed, so the page went on to draw a
+value that was never read. One byte sends the error on. On one HX Effects, 714 preset changes ran with no freeze; the
+builds before it froze after 6 to 49 changes in the worst cases, and stock 3.80.0 ran 418 clean. The MD5s below are
+the earlier builds'; the current pins are in `builds.json`.
+
 ## Result (2026-11-16, on the owner's unit)
 
 - Unit on stock 3.80.0; stock file checked (MD5 `7c2ebdf1…`).

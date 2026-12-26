@@ -70,13 +70,16 @@ CAVE = TAB2_BASE + 44 * (TAB2_CNT - MOVE_N)
 # 0x22: Helper 1 (0x2807ac66) - drawn knob category & sibling suppression for 555 knobs 6..8 (36 B)
 # 0x46: Helper 2 (0x2807aca8) - main LCD Model float to slot 1..128 truncation (72 B)
 # 0x8e: Helper 3 (0x2807a976 & 0x2808a9be) - Model integer slot decimal formatting (normal & overview) (174 B)
+#       It wraps the stock value look-up and must hand back its error (< 0: the blt at 0xa4 goes to the pop,
+#       not to the movs r0,#0 before it). Until 2026-12-26 it returned 0, the page drew a value never read, and
+#       changing presets could freeze the unit.
 # 0x13c: Helper 4 (0x280a47d8) - turn handler: activate overview turn flag when turning Model (40 B)
 # 0x164: Helper 5 (0x2808aa3c) - overview drawer: draw IR banner on Model, blank sibling scribble strips (60 B)
 CAVE_CODE = bytes.fromhex(
     '13f8282c0b2a0bd003b4ddf82500062d18bf002040f22b21884208bf0b2203bc704713f8283c0b2b0cd003b4ddf8e50040f22b21'
     '884204d1abf10600022800d80b2303bc704707b4ddf8e90040f22b218842ddf83d0012d1c20d0dd07f3a0ad4172a09dcc0f3160141'
     'f40001c2f1170221fa02f000e00020411e7f2902d8054607bc704707bc4ff00005b5f722ba'
-    'f0b5059c069d1e4682b0009401954df060fc02b0002848dbbdf8d11040f22b22914203d0bdf8f11091423ed1bbf1060f3bd1d6f801'
+    'f0b5059c069d1e4682b0009401954df060fc02b0002849dbbdf8d11040f22b22914203d0bdf8f11091423ed1bbf1060f3bd1d6f801'
     '00c20d2fd07f3a2dd4172a2bdcc0f3160141f40001c2f1170221fa02f0411e7f2920d8c6f80100cd224243d20a0a2302fb13033033'
     '0a2a0bd3312004f8010b0a3a303204f8012b04f8013b0020207011e0002a02d0303204f8012b04f8013b0020207007e00020c6f80100'
     '2d2004f8010b002020700020f0bd'

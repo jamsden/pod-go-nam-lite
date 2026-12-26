@@ -35,3 +35,15 @@ def test_ir_title_cave_xl():
     cave, ca, cb = patch_amp.ir_title_cave(0x28e53aac, [147], X)
     assert len(cave) == 60 and cave[:4] == bytes.fromhex("237b0f2b")
     assert bytes.fromhex("0026") in cave and bytes.fromhex("0025") not in cave   # movs r6,#0
+
+
+def test_hx_effects_value_helper_keeps_the_error():
+    # tools/effects.py helper 3 wraps the stock value look-up: its error (< 0) must reach the stock caller. The branch
+    # goes to the pop, not to the movs r0,#0 before it (that lost error froze units when changing presets).
+    import effects
+    h = effects.CAVE_CODE[0x8e:]
+    at = 0x14
+    assert h[at:at + 2] == bytes.fromhex('0028') and h[at + 3] == 0xdb          # cmp r0,#0; blt
+    target = at + 2 + 4 + 2 * h[at + 2]
+    assert h[target:target + 2] == bytes.fromhex('f0bd')                        # pop {r4-r7, pc}
+    assert h[target - 2:target] == bytes.fromhex('0020')                        # movs r0,#0, skipped

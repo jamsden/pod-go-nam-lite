@@ -364,14 +364,14 @@ python3 build.py HX_Effects_v3.80.0_0xd97239907.hxf --tag
 python3 build.py HX_Effects_v3.80.0_0xd97239907.hxf --amps HX_Stomp_v3.80.0_0x103966115.hxf
 ```
 
-With no option, `build.py` makes the untagged build (MD5 `2efb98791581b67116ba82c5ecd30ea2`), the one first
-installed.
+With no option, `build.py` makes the untagged build (MD5 `82fe40cd5aba6e190df339fef822af3e`), the one first
+installed plus the preset freeze fix of 2026-12-26. Builds made before that fix can freeze the unit when changing presets.
 
 | File | Adds | Command | Label | Feature tag | MD5 |
 |---|---|---|---|---|---|
-| `HXE380_NAM.hxf` | NAM A2 Lite and the feature tag | `build.py HX_Effects_v3.80.0_0xd97239907.hxf --tag` | experimental | `d972f01` | `253abc7aca603743f490030a2a24d533` |
-| `HXE380_NAM-AMP-PRE-CAB.hxf` | NAM A2 Lite, Helix amps and preamps, the 41 classic cabs, and the feature tag | `build.py HX_Effects_v3.80.0_0xd97239907.hxf --amps HX_Stomp_v3.80.0_0x103966115.hxf` | experimental | `d972f0f` | `86ad250a60954aee2c38c4b5748ed511` |
-| `HX_Effects_v3.80.0_NAM_A2_Lite.hxf` | NAM A2 Lite, no feature tag (HX-Companion sees stock firmware) | `build.py HX_Effects_v3.80.0_0xd97239907.hxf (no option)` | tested | `d972399` | `2efb98791581b67116ba82c5ecd30ea2` |
+| `HXE380_NAM.hxf` | NAM A2 Lite and the feature tag | `build.py HX_Effects_v3.80.0_0xd97239907.hxf --tag` | experimental | `d972f01` | `48f9e5194d85951704c21da8f613209b` |
+| `HXE380_NAM-AMP-PRE-CAB.hxf` | NAM A2 Lite, Helix amps and preamps, the 41 classic cabs, and the feature tag | `build.py HX_Effects_v3.80.0_0xd97239907.hxf --amps HX_Stomp_v3.80.0_0x103966115.hxf` | experimental | `d972f0f` | `f8dc340f21d1e7fd4e714acf996b21ae` |
+| `HX_Effects_v3.80.0_NAM_A2_Lite.hxf` | NAM A2 Lite, no feature tag (HX-Companion sees stock firmware) | `build.py HX_Effects_v3.80.0_0xd97239907.hxf (no option)` | experimental | `d972399` | `82fe40cd5aba6e190df339fef822af3e` |
 
 The installed amps image (`d972f07`, built outside the repository before the preamp bit existed) and the
 research builds with extra effects are in [builds.json](builds.json) but are not offered here.
