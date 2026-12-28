@@ -14,6 +14,7 @@ as a number.
   Boost, Cosmos Echo, Nonlinear, Dynamic Bloom) added to their menus; every stock block stays (podgo/hidden_blocks.py).
   POD Go Edit does not know them.
 --vu (experimental): HX-Companion can show the POD Go's own output level and gain reduction live (podgo/vu.py).
+Every build also mends a fault in the stock firmware's USB messages (podgo/message_jobs.py).
 
 Unofficial and experimental: try it from RAM first (tools/hxf_ram.py run OUT --stock STOCK).
 Steps (docs/PODGO_PORT_MAP.md):
@@ -65,18 +66,6 @@ BUILT_MD5_HIDDEN = {(e, n, s): builds.pin('podgo', _features(e, n, s, True))
                     for e in (False, True) for n in (False, True) for s in (False, True)}
 SPLASH = {'Splash': ('overlay', os.path.join(ROOT, 'art', 'toneshift-splash', 'wired.png')),
            'Splash_Wireless': ('overlay', os.path.join(ROOT, 'art', 'toneshift-splash', 'wireless.png'))}
-
-
-BUILT_MD5_SNAP6 = {(False, False): 'c5e9b06fd573e1c3c74c04cecc11652f', (True, False): '68f5aea88374faf331fd18eff4d1b50a',
-                   (False, True): '4a6380767b441211605b3e7cd0bb6d6f', (True, True): '79310b77a1ee0eb590b718ca8982d5b4'}
-
-
-# --hidden-blocks (experimental, podgo/hidden_blocks.py): {(splash, names, snap6): MD5}. (True, True, True) ran from
-# RAM on a POD Go Wireless (2026-12-16): all five and the stock blocks worked; the others are the same Entry 0 step.
-BUILT_MD5_HIDDEN = {(False, True, False): '3f840e93cfc045fb937d839089df5961', (False, True, True): 'd69c184594e485f58524f5a191fd68a6',
-                    (False, False, False): 'fc097cf8215e95fdf92208372c418c9b', (False, False, True): '700603836e867a0f8eca2fbc8210529a',
-                    (True, True, False): 'e8e2480682278058867734b249fe2f68', (True, True, True): '9aa41c86f386fb9e71e4dce7d72e8b05',
-                    (True, False, False): '074c3cd49276e174b719cfc178329c8a', (True, False, True): 'b08a653241aa6c119d3f057c726af798'}
 
 
 # --vu (podgo/vu.py): {(splash, snap6, hidden): MD5}, with capture names only (what the setup page makes)
@@ -145,6 +134,8 @@ def make_image(data, asm_src, asm_name='nam_lite_podgo_b32.asm', donor=None, spl
         import vu as vu_meters
         new[0] = vu_meters.entry0(new[0] if 0 in new else kp.get_entry_swapped(data, 0), log=log)
         new[4] = vu_meters.entry4(new[4] if 4 in new else kp.get_entry_swapped(data, 4), log=log)
+    import message_jobs                                  # every build: a stock fault HX-Companion's traffic can reach
+    new[0] = message_jobs.entry0(new[0] if 0 in new else kp.get_entry_swapped(data, 0), log=log)
     import podgo_tag                                     # last of all: the feature tag HX-Companion reads (tools/podgo_tag.py)
     ours = bool(splashes) and dict(splashes) == dict(SPLASH)
     feats = ['nam'] + ['splash'] * ours + ['names'] * bool(model_names) + ['snap6'] * bool(snapshots6) \

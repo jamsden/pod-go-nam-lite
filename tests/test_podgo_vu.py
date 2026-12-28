@@ -1,5 +1,5 @@
-"""podgo/vu.py on the stock POD Go 2.50 file: the code lands after segment 6 with its addresses moved, only the two calls
-and the meters' clocks change, and other firmware is refused. Needs PODGO_HXF."""
+"""podgo/vu.py and podgo/message_jobs.py on the stock POD Go 2.50 file: the code lands after segment 6 with its addresses
+moved, only the calls, the link timer and the meters' clocks change, and other firmware is refused. Needs PODGO_HXF."""
 import json
 import os
 import struct
@@ -14,12 +14,14 @@ needs_file = pytest.mark.skipif(not HXF or not os.path.exists(HXF), reason="PODG
 quiet = lambda *_: None
 
 
-def test_committed_code_moves_as_a_whole():
+@pytest.mark.parametrize("option", ["vu", "message_jobs"])
+def test_committed_code_moves_as_a_whole(option):
     import vu
-    raw, d = open(vu.CODE_BIN, 'rb').read(), json.load(open(vu.CODE_SYMS))
+    mod = __import__(option)
+    raw, d = open(mod.CODE_BIN, 'rb').read(), json.load(open(mod.CODE_SYMS))
     for va in (0x28ce4030, 0x28cf1a80):
-        code, syms = vu.code_at(va)
-        assert len(code) == len(raw) and syms['handler'] == va + d['syms']['handler']
+        code, syms = vu.code_at(va, mod.CODE_BIN, mod.CODE_SYMS)
+        assert len(code) == len(raw) and syms == {k: v + va for k, v in d['syms'].items()}
         for k in range(0, len(raw), 4):
             a, b = struct.unpack_from('<I', raw, k)[0], struct.unpack_from('<I', code, k)[0]
             assert b - a == (va if k in d['move'] else 0), hex(k)
@@ -41,10 +43,34 @@ def test_entry0_changes_two_calls_and_appends():
     for va in vu.HOOKS:
         f = pa._e0_vaddr_to_foff(segs, va)
         allowed |= set(range(f, f + 4))
+    timer = pa._e0_vaddr_to_foff(segs, vu.TIMER[0])
+    allowed |= {timer + 0xc} | set(range(timer + 0x18, timer + 0x1c))
     assert {k for k in range(nxt) if e0[k] != new[k]} <= allowed
+    assert new[timer + 0xc:timer + 0xe] == b'\x14\x21' and struct.unpack_from('<I', new, timer + 0x18)[0] == 20000
     assert len(pa._parse_e0_segments(new)) == 7
     with pytest.raises(AssertionError):          # not twice
         vu.entry0(new, log=quiet)
+
+
+@needs_file
+def test_message_jobs_changes_five_calls_and_one_end():
+    import kit_patch_amp as kp
+    import message_jobs as mj
+    import patch_amp as pa
+    data, _ = kp.load_l6ia_from_any(HXF)
+    e0 = kp.get_entry_swapped(data, 0)
+    new = mj.entry0(e0, log=quiet)
+    segs = pa._parse_e0_segments(e0)
+    hdr, _, _, _, nxt = segs[6]
+    allowed = set(range(hdr, hdr + 12)) | set(range(4, 8))
+    for va, n in [(va, 4) for va in mj.CALLS] + [(mj.END[0], 6)]:
+        f = pa._e0_vaddr_to_foff(segs, va)
+        assert new[f:f + n] != e0[f:f + n]
+        allowed |= set(range(f, f + n))
+    assert {k for k in range(nxt) if e0[k] != new[k]} <= allowed
+    assert len(pa._parse_e0_segments(new)) == 7
+    with pytest.raises(AssertionError):          # not twice
+        mj.entry0(new, log=quiet)
 
 
 @needs_file

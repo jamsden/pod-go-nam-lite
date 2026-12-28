@@ -26,9 +26,15 @@ Major changes, newest first. The repository has no version numbers, so each entr
 
 - HX-Companion shows the POD Go's own output level on VU meters, and how hard a compressor is working, about 20 times a
   second. No change to the sound, the presets or the POD Go's screen.
-- Ran on a POD Go for 30 minutes at about 20 times the rate the app uses, with snapshot changes, whole presets sent and
-  reconnects throughout: no faults. That was from the pedal's memory; the installable file is the same apart from its tag.
-- Without the option, every build is the same file as before.
+- The meters follow the playing within about a tenth of a second (timed on a POD Go with a recorded guitar).
+- Ran on a POD Go for 20 minutes at about 20 times the rate the app uses, with snapshot changes, whole presets sent and
+  reconnects throughout: no faults. That was from the pedal's memory; it's the same file the setup page makes.
+
+**Every POD Go build: a fault in the stock firmware's USB messages is mended** (`podgo/message_jobs.py`)
+
+- Fast traffic from a computer could use up the POD Go's message jobs, and the firmware then wrote over the start of its
+  memory. Nothing changes in the sound or the presets.
+- All 25 POD Go pins changed; the old MD5s are in `builds.json`. The builds are marked experimental again until the new files have been installed.
 
 **The POD Go's ToneShift Edition is now called Splash**, because that is what it is: a splash screen. The tick box, the feature
 pill, `build_podgo.py --splash` and the file names (`PG250_NAM-SPLASH-...` instead of `PG250_NAM-ED-...`) all say so. The

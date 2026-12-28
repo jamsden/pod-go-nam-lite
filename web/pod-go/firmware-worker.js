@@ -30,29 +30,29 @@ var PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";
 
 // tests/test_podgo_build.py keeps these equal to podgo/build_podgo.py.
 var STOCK_MD5 = "e0ea3e1ed32f0f353b79f6ad39631838";
-var BUILT_MD5 = "45f2b8ba63c325d101ce100b5faa2313";
+var BUILT_MD5 = "fa67b2c46b0ac7c643e54d3b33ecbb19";
 var KERNEL_ARGS = ["--mid-sweep", "--podgo", "--plexi", "--static-sdram", "--block32"];
 var OUT_NAME = "PG250_NAM.hxf";
-var BUILT_MD5_SPLASH = "97e5bd337fbbfa1b37839c7ecc63dd13";
+var BUILT_MD5_SPLASH = "79f4911ea129a5774ebbc8d6c6344f86";
 var OUT_NAME_SPLASH = "PG250_NAM-SPLASH.hxf";
-var BUILT_MD5_NAMES = "69b2fb668f950322710a5ec56acd10dc";
-var BUILT_MD5_SPLASH_NAMES = "d49085a90cf480ba2338cef33bf64890";
+var BUILT_MD5_NAMES = "ccb7e871215082baeae6fa43d7755344";
+var BUILT_MD5_SPLASH_NAMES = "c99fc565f15de2a20df5490d9f9b53d2";
 // --snapshots6: "splash,names" -> MD5 (build_podgo.BUILT_MD5_SNAP6)
-var BUILT_MD5_SNAP6 = {"false,false": "c5e9b06fd573e1c3c74c04cecc11652f", "true,false": "68f5aea88374faf331fd18eff4d1b50a",
-  "false,true": "4a6380767b441211605b3e7cd0bb6d6f", "true,true": "79310b77a1ee0eb590b718ca8982d5b4"};
+var BUILT_MD5_SNAP6 = {"false,false": "03f40462afc79750afbc756051b58b71", "true,false": "064709a98aa417d835f6b256be915334",
+  "false,true": "c5ec3c77ee95e339e3475a3993d775bd", "true,true": "78a150dfb479fe52cc0c6a66b0d9d272"};
 // --hidden-blocks: "splash,names,snap6" -> MD5 (build_podgo.BUILT_MD5_HIDDEN)
-var BUILT_MD5_HIDDEN = {"false,true,false": "3f840e93cfc045fb937d839089df5961", "false,true,true": "d69c184594e485f58524f5a191fd68a6",
-  "false,false,false": "fc097cf8215e95fdf92208372c418c9b", "false,false,true": "700603836e867a0f8eca2fbc8210529a",
-  "true,true,false": "e8e2480682278058867734b249fe2f68", "true,true,true": "9aa41c86f386fb9e71e4dce7d72e8b05",
-  "true,false,false": "074c3cd49276e174b719cfc178329c8a", "true,false,true": "b08a653241aa6c119d3f057c726af798"};
+var BUILT_MD5_HIDDEN = {"false,true,false": "fd45645a0765180a22eb691af1bc9e14", "false,true,true": "074424e3ef2b92576743acb11835f060",
+  "false,false,false": "22f8b3b6223577b5ae980257bcf17c5f", "false,false,true": "6a0b14fa7aada7007eba5443dec00d20",
+  "true,true,false": "00392511476e1861df955cbaaa2a80ab", "true,true,true": "b840d502466ae763f2ce604e89f0101c",
+  "true,false,false": "411fd2a6774afa98098e8b4679d5e05d", "true,false,true": "6e37a0e7fd75f03c67123a2cc64d784a"};
 // --vu: "splash,snap6,hidden" -> MD5 (build_podgo.BUILT_MD5_VU), always with names
-var BUILT_MD5_VU = {"false,false,false": "c38a50ec8e6404074e1263f117ffa73d", "true,false,false": "b12cfe44449d4d46dd4f40764ef89e05",
-  "false,true,false": "679753d4f15166336552c7d931ad9f1e", "true,true,false": "29809bd96e5578a2ecfb8fc96daaf128",
-  "false,false,true": "776b0254e5b525fd2a1ddf6259871b27", "true,false,true": "8632295beb90853ce23d61d72766ac05",
-  "false,true,true": "095eb2f229176414fb5bb9f17342b229", "true,true,true": "6e9140b051f128df24086276949817b5"};
+var BUILT_MD5_VU = {"false,false,false": "77bafb35c3d26b9752b971fc3e1cdc1d", "true,false,false": "b38f1fa92a5e4b45eca57512b46f88e5",
+  "false,true,false": "ccb24e8c50ad27060e970bcaf04c2ee6", "true,true,false": "1c1c10ca9e3a807c7573fd1949af5238",
+  "false,false,true": "295f16df6a2d822877b3110812af37d7", "true,false,true": "678a9cd6a50ee84d52857f15010ba7f7",
+  "false,true,true": "65dd175fd99b1ea03d28da6d151dc888", "true,true,true": "4c7a7e17d879d65744094c387d0dbc19"};
 // six snapshots only: podgo/snapshots6.py's OUT_NAME and BUILT_MD5
 var OUT_NAME_ONLY6 = "PG250_6SNAP.hxf";
-var BUILT_MD5_ONLY6 = "e7000fe0b8a92e862488f0b347787b41";
+var BUILT_MD5_ONLY6 = "53d0125c236098357f795e00c60d20d1";
 // The HX Effects 3.80.0 (build.py, unit HX_Effects): its own stock file, kernel and steps
 // (output names and pins: builds.json, variant tag2).
 // tests/test_podgo_build.py keeps these equal to build.py and tools/effects.py.
@@ -91,6 +91,9 @@ var SOURCES = [
   "podgo/model_names.py",
   "podgo/snapshots6.py",
   "podgo/hidden_blocks.py",
+  "podgo/message_jobs.py",
+  "podgo/jobs/jobs_code.bin",
+  "podgo/jobs/jobs_syms.json",
   "podgo/vu.py",
   "podgo/vu/vu_code.bin",
   "podgo/vu/vu_syms.json",
@@ -152,7 +155,7 @@ async function boot() {
     if (!r.ok) throw new Error("Could not load " + path + " (" + r.status + ").");
     return [path, new Uint8Array(await r.arrayBuffer())];
   }));
-  ["/repo", "/repo/tools", "/repo/tools/sharc", "/repo/tools/ramboot", "/repo/tools/snap6fx", "/repo/podgo", "/repo/podgo/snap6", "/repo/podgo/vu", "/repo/build", "/repo/art", "/repo/art/toneshift-splash"].forEach(function (d) {
+  ["/repo", "/repo/tools", "/repo/tools/sharc", "/repo/tools/ramboot", "/repo/tools/snap6fx", "/repo/podgo", "/repo/podgo/snap6", "/repo/podgo/vu", "/repo/podgo/jobs", "/repo/build", "/repo/art", "/repo/art/toneshift-splash"].forEach(function (d) {
     try { p.FS.mkdir(d); } catch (e) { /* exists */ }
   });
   files.forEach(function (f) { p.FS.writeFile("/repo/" + f[0], f[1]); });

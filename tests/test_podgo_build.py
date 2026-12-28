@@ -55,7 +55,7 @@ def test_sources_exist_and_cover_the_imports():
         assert not folder or '"/repo/%s"' % folder in JS, folder
     for mod in ('build_podgo', 'podgo_model', 'podgo_e2', 'kit_patch_amp', 'patch_amp', 'effects', 'l6ia',
                 'hxf', 'sasm', 'ssim', 'entry4_blob', 'nam_multi', 'nam_lite', 'nam_pack', 'l6ia_verify',
-                'model_names', 'snapshots6', 'snap6_ui', 'hidden_blocks', 'vu', 'builds'):
+                'model_names', 'snapshots6', 'snap6_ui', 'hidden_blocks', 'vu', 'message_jobs', 'builds'):
         assert mod in names, mod
 
 

@@ -40,7 +40,7 @@ still being proven. Every build says **Verified** when it is byte for byte the p
 
 1. **Drop your stock firmware file** on your device's page. It's Line 6's own file; every build starts from it, so
    no Line 6 code is ever shared.
-2. **The page builds it in your browser** and checks the result byte for byte against the tested build.
+2. **The page builds it in your browser** and checks the result byte for byte against the project's build.
 3. **Install it with Line 6 Central**, after a backup. The bootloader is never touched, so Line 6's
    normal recovery always works.
 

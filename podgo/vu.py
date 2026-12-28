@@ -7,7 +7,8 @@ meters to HX-Companion over USB, about 20 times a second.
 Entry 0: 500-odd bytes after the application's code segment and two calls that go through them (HOOKS). Editor
 command 0x13 (no parameters) answers the output level left and right, the highest since the last request, and up to
 three gain-reduction values; command 0x1d chooses the block those come from. Both only read: no preset, sound or
-storage code changes. Entry 4: the time between two meter values goes from 1000 ms to 50 ms (output) and from 100 ms
+storage code changes. The timer on which the main processor answers the sound processor goes from 200 ms to 20 ms, or
+the values queue up and arrive seconds late. Entry 4: the time between two meter values goes from 1000 ms to 50 ms (output) and from 100 ms
 to 50 ms (compressors), in the sound processor's data. docs/research/POD_GO_VU.md.
 """
 import json
@@ -35,6 +36,10 @@ STOCK = {0x28c85a08: '71280dd870b500eb', 0x28c88820: '0020704730b589b0', 0x28ccb
          0x28cc529c: '38b5446804f11005', 0x28cc50e0: '4b29436806d803eb', 0x28cd19e4: '20b9044b18680830',
          0x28cd19fc: '20b9044b18680830'}
 MS = 50.0
+# the thread that answers the sound processor: sleep(200000 us); tick(link, 200 ms); again. Both numbers change together,
+# so that the link's own time-outs keep their length
+TIMER = 0x28c72918, bytes.fromhex('08b5054d054c284667f0f6fac8212046fef788fcf7e700bf400d0300e8f62328')
+TIMER_MS = 20
 # blob 1 (P34_App) holds two output blocks: (object, left meter, right meter, where their settings start)
 OUTPUTS = ((0x25, 0x163, 0x166, 0x3c5), (0x13, 0x192, 0x195, 0x3f9))
 # compressor blobs: the words that hold the time between two gain-reduction values (parameter 7, stock 100 ms)
@@ -46,69 +51,83 @@ def _bits(x):
     return struct.unpack('<I', struct.pack('<f', x))[0]
 
 
-def _link(obj, va, t):
+def _link(obj, va, t, entry='reg_hook'):
     elf, b = os.path.join(t, 'v.elf'), os.path.join(t, 'v.bin')
-    subprocess.run(['arm-none-eabi-ld', f'-Ttext={va:#x}', '-e', 'reg_hook', obj, '-o', elf], check=True)
+    subprocess.run(['arm-none-eabi-ld', f'-Ttext={va:#x}', '-e', entry, obj, '-o', elf], check=True)
     subprocess.run(['arm-none-eabi-objcopy', '-O', 'binary', elf, b], check=True)
     nm = subprocess.run(['arm-none-eabi-nm', elf], capture_output=True, text=True, check=True).stdout
     return open(b, 'rb').read(), {x.split()[2]: int(x.split()[0], 16) for x in nm.splitlines()}
 
 
-def update_code():
-    """vu.s -> vu_code.bin and vu_syms.json. The words that move are found by linking at two addresses."""
+KEEP = ('reg_hook', 'tun_hook', 'on_level', 'on_gr', 'handler', 'follow', 'M', 'BUF')
+
+
+def update_code(src=SRC, code_bin=CODE_BIN, code_syms=CODE_SYMS, keep=KEEP):
+    """vu.s -> vu_code.bin and vu_syms.json (or another option's: message_jobs.py). The words that move are found by linking at two addresses."""
     with tempfile.TemporaryDirectory() as t:
         obj = os.path.join(t, 'v.o')
-        subprocess.run(['arm-none-eabi-as', SRC, '-o', obj], check=True)
-        code, syms = _link(obj, 0, t)
-        moved, _ = _link(obj, 0x28cf0000, t)
+        subprocess.run(['arm-none-eabi-as', '-mcpu=cortex-m4', src, '-o', obj], check=True)
+        code, syms = _link(obj, 0, t, keep[0])
+        moved, _ = _link(obj, 0x28cf0000, t, keep[0])
     words = []
     for k in range(0, len(code), 4):
         a, b = struct.unpack_from('<I', code, k)[0], struct.unpack_from('<I', moved, k)[0]
         if a != b:
             assert b - a == 0x28cf0000, hex(k)
             words.append(k)
-    keep = ('reg_hook', 'tun_hook', 'on_level', 'on_gr', 'handler', 'follow', 'M', 'BUF')
-    open(CODE_BIN, 'wb').write(code)
-    with open(CODE_SYMS, 'w') as f:
+    open(code_bin, 'wb').write(code)
+    with open(code_syms, 'w') as f:
         json.dump({'move': words, 'syms': {k: syms[k] for k in keep}}, f, indent=1, sort_keys=True)
         f.write('\n')
-    print(f'{CODE_BIN}: {len(code)} B, {len(words)} words to move')
+    print(f'{code_bin}: {len(code)} B, {len(words)} words to move')
 
 
-def code_at(va):
+def code_at(va, code_bin=CODE_BIN, code_syms=CODE_SYMS):
     """The code for this address, and its symbols there."""
-    code, d = bytearray(open(CODE_BIN, 'rb').read()), json.load(open(CODE_SYMS))
+    code, d = bytearray(open(code_bin, 'rb').read()), json.load(open(code_syms))
     for k in d['move']:
         struct.pack_into('<I', code, k, struct.unpack_from('<I', code, k)[0] + va)
     return bytes(code), {k: v + va for k, v in d['syms'].items()}
 
 
-def entry0(e0, log=print):
-    """Entry 0 (swapped payload) with the code appended to segment 6, after every other option's, and the two calls."""
+def append(e0, code_bin=CODE_BIN, code_syms=CODE_SYMS):
+    """(Entry 0 with committed code after the end of segment 6, its symbols, its length, its address)."""
     import patch_amp as pa
-    from snapshots6 import thumb_bw
-    e0 = bytearray(e0)
     segs = pa._parse_e0_segments(e0)
     hdr, poff, slen, dst, nxt = segs[6]
     assert len(segs) == 7 and dst == SEG6_DST and len(e0) - nxt < 4, 'Entry 0 is not the 2.50 layout'
+    cave = (dst + slen + 15) & ~15
+    code, syms = code_at(cave, code_bin, code_syms)
+    assert cave + len(code) < SDRAM_END
+    pad = cave - (dst + slen)
+    out = bytearray(e0[:nxt]) + b'\0' * pad + code
+    out += b'\0' * (-len(out) & 3)
+    n = slen + pad + len(code)
+    struct.pack_into('<3I', out, hdr, n, dst, poff + n)
+    struct.pack_into('<I', out, 4, len(out))
+    return out, syms, len(code), cave
+
+
+def entry0(e0, log=print):
+    """Entry 0 (swapped payload) with the code appended to segment 6, after every other option's, the two calls and the
+    timer."""
+    import patch_amp as pa
+    from snapshots6 import thumb_bw
+    segs = pa._parse_e0_segments(e0)
 
     def fo(va):
         return pa._e0_vaddr_to_foff(segs, va)
     for va, want in STOCK.items():
         assert bytes(e0[fo(va):fo(va) + 8]) == bytes.fromhex(want), f'Entry 0 at {va:#x} is not stock'
-    cave = (dst + slen + 15) & ~15
-    code, syms = code_at(cave)
-    assert cave + len(code) < SDRAM_END
+    va, want = TIMER
+    assert bytes(e0[fo(va):fo(va) + len(want)]) == want, f'Entry 0 at {va:#x} is not the stock timer'
+    out, syms, n, cave = append(e0)
     for va, (old, name) in HOOKS.items():
-        assert bytes(e0[fo(va):fo(va) + 4]) == thumb_bw(va, old, True), f'Entry 0 at {va:#x} is not the stock call'
-        e0[fo(va):fo(va) + 4] = thumb_bw(va, syms[name], True)
-    pad = cave - (dst + slen)
-    out = e0[:nxt] + b'\0' * pad + code
-    out += b'\0' * (-len(out) & 3)
-    n = slen + pad + len(code)
-    struct.pack_into('<3I', out, hdr, n, dst, poff + n)
-    struct.pack_into('<I', out, 4, len(out))
-    log(f'[+] Entry 0: VU meters, {len(code)} B at {cave:#x}')
+        assert bytes(out[fo(va):fo(va) + 4]) == thumb_bw(va, old, True), f'Entry 0 at {va:#x} is not the stock call'
+        out[fo(va):fo(va) + 4] = thumb_bw(va, syms[name], True)
+    out[fo(TIMER[0] + 0xc)] = TIMER_MS
+    struct.pack_into('<I', out, fo(TIMER[0] + 0x18), TIMER_MS * 1000)
+    log(f'[+] Entry 0: VU meters, {n} B at {cave:#x}; the sound processor is answered every {TIMER_MS} ms')
     return bytes(out)
 
 
