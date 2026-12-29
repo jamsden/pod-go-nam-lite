@@ -184,7 +184,7 @@ stock block stays (`podgo/hidden_blocks.py`).
 ### VU meters (experimental)
 
 Tick **VU meters** on the setup page (or `--vu` on the command line). HX-Companion can then show the POD Go's output level
-on VU meters and move a compressor's needle, live over USB. The sound, the presets and the POD Go's own screen stay as they
+on VU meters (**Levels**, then **VU meters**) and move a compressor's needle, live over USB. The sound, the presets and the POD Go's own screen stay as they
 are. How it works: `docs/research/POD_GO_VU.md`. That build ran from RAM on a POD Go Wireless: 20 minutes of constant
 traffic without a fault, and the meters follow the playing within about a tenth of a second.
 

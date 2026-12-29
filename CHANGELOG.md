@@ -25,9 +25,9 @@ Major changes, newest first. The repository has no version numbers, so each entr
 **New option: VU meters on the HX Effects** (off by default, a tick box on the [HX Effects page](web/hx-effects/) and `build.py --vu`)
 
 - HX-Companion 1.1.0 shows the HX Effects' own output level on VU meters, and how hard a compressor is working, about 20 times a
-  second. No change to the sound, the presets or the pedal's screen.
-- The build with every option ticked was installed and played on an HX Effects: the meters, the compressor needles and the tuner work. The other three with meters use the same code and have been checked in
-  an emulator; they haven't been installed.
+  second. No change to the sound, the presets or the pedal's screen. In the app: **VU meters**, at the top.
+- The build with every option ticked was installed and played on an HX Effects: the meters, the compressor needles and the
+  tuner work. The other three with meters use the same code and have been checked in an emulator; they haven't been installed.
 
 **New option: six snapshots on the HX Effects** (off by default, on the [HX Effects page](web/hx-effects/) and `build.py --snapshots6`)
 
@@ -41,7 +41,7 @@ Major changes, newest first. The repository has no version numbers, so each entr
 **New option: VU meters on the POD Go** (off by default, a tick box on the [setup page](web/pod-go/) and `build_podgo.py --vu`)
 
 - HX-Companion shows the POD Go's own output level on VU meters, and how hard a compressor is working, about 20 times a
-  second. No change to the sound, the presets or the POD Go's screen.
+  second. No change to the sound, the presets or the POD Go's screen. In the app: **Levels**, then **VU meters**.
 - The meters follow the playing within about a tenth of a second (timed on a POD Go with a recorded guitar).
 - Ran on a POD Go for 20 minutes at about 20 times the rate the app uses, with snapshot changes, whole presets sent and
   reconnects throughout: no faults. That was from the pedal's memory; it's the same file the setup page makes.
