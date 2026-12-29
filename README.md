@@ -46,7 +46,7 @@ still being proven. Every build says **Verified** when it is byte for byte the p
 
 ## HX-Companion *(experimental)*
 
-![HX-Companion editing a POD Go preset, with the MORF-X pad](web/pod-go/shots/editor-podgo.webp)
+![HX-Companion with a POD Go: drawn pedals and amps with working knobs, and live VU meters](web/pod-go/shots/hero-podgo.webp)
 
 **[HX-Companion](https://tavishrox.github.io/pod-go-nam-lite/web/pod-go/companion.html)** edits your unit over USB with the
 mods understood: presets, blocks, snapshots, NAM captures by name, and captures straight from TONE3000 into a free IR

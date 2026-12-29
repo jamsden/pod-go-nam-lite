@@ -131,6 +131,7 @@ footer { color: var(--muted); font-size: 13px; display: grid; gap: 6px; border-t
   .tile, .tile.w3, .tile.w4 { grid-column: span 2; }
 }
 @media (prefers-reduced-motion: reduce) { .tile { transition: none; } }
+.heroshot { display: block; width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--rule); }
 </style>
 <link rel="stylesheet" href="neon.css">
 </head>
@@ -154,11 +155,7 @@ footer { color: var(--muted); font-size: 13px; display: grid; gap: 6px; border-t
       <a class="btn ghost" href="#need">What you need</a>
     </div>
   </div>
-  <div class="stack" aria-label="Screenshots">
-    <img class="back" src="shots/editor-hxfx.webp" width="2000" height="1278" alt="HX-Companion with an HX Effects: the signal chain and the Ubiquitous Vibe">
-    <img class="front" src="shots/editor-podgo.webp" width="2000" height="1278" alt="HX-Companion editing a POD Go preset: snapshots, the signal chain, a compressor, footswitches and the MORF-X pad">
-    <img class="pad" src="shots/morf-x-pad.webp" width="478" height="603" alt="The MORF-X pad: five tones of the LA Studio Comp, with Restore and Save as favourite">
-  </div>
+  <img class="heroshot" src="shots/hero-podgo.webp" width="2000" height="1250" alt="HX-Companion with a POD Go: a compressor, a drive pedal and an amp drawn with working knobs, and live VU meters">
 </header>
 
 <section class="morf" id="morf-x" aria-labelledby="morf-h">
@@ -224,7 +221,7 @@ footer { color: var(--muted); font-size: 13px; display: grid; gap: 6px; border-t
       <div class="body"><h3>Try the demo</h3><p>Pick a pretend POD Go, HX Effects, Helix or HX Stomp and look around. It makes no sound. You still need Line 6's editor installed.</p></div>
     </article>
   </div>
-  <p class="muted">Also new: undo and redo, settings on footswitches (POD Go), six snapshots and loopers on the HX Effects, and path B with its own input and output on the Helix. Pictures are from the demo.</p>
+  <p class="muted">Also new: undo and redo, settings on footswitches (POD Go), six snapshots and loopers on the HX Effects, and path B with its own input and output on the Helix. The presets, levels and needles in the pictures are made up.</p>
 </section>
 
 <section aria-labelledby="feat-h">
@@ -276,12 +273,13 @@ footer { color: var(--muted); font-size: 13px; display: grid; gap: 6px; border-t
 <section class="band" aria-labelledby="look-h">
   <h2 id="look-h">Have a look</h2>
   <div class="switch" role="group" aria-label="Screenshot">
-    <button type="button" aria-pressed="true" data-src="shots/editor-podgo.webp" data-cap="POD Go, in the demo: the LA Studio Comp open, with its MORF-X pad on the right.">POD Go</button>
-    <button type="button" aria-pressed="false" data-src="shots/editor-hxfx.webp" data-cap="HX Effects, in the demo: the Ubiquitous Vibe open, with its MORF-X pad on the right. The pills at the top show what the firmware adds.">HX Effects</button>
+    <button type="button" aria-pressed="true" data-src="shots/hero-podgo.webp" data-cap="POD Go: the LA Studio Comp, a Scream 808 and a US Deluxe popped out, and the VU meters (VU firmware option).">POD Go</button>
+    <button type="button" aria-pressed="false" data-src="shots/hero-hx-effects.webp" data-cap="HX Effects: the Ubiquitous Vibe, a looper at the end of the path, two effects popped out and the VU meters (VU firmware option).">HX Effects</button>
+    <button type="button" aria-pressed="false" data-src="shots/hero-helix.webp" data-cap="Helix: two amps on two paths, each popped out in its own window.">Helix</button>
   </div>
   <figure style="margin:0; display:grid; gap:10px">
-    <img id="lookimg" src="shots/editor-podgo.webp" width="2000" height="1278" alt="HX-Companion's main window" loading="lazy">
-    <figcaption id="lookcap">POD Go, in the demo: the LA Studio Comp open, with its MORF-X pad on the right.</figcaption>
+    <img id="lookimg" src="shots/hero-podgo.webp" width="2000" height="1250" alt="HX-Companion's main window" loading="lazy">
+    <figcaption id="lookcap">POD Go: the LA Studio Comp, a Scream 808 and a US Deluxe popped out, and the VU meters (VU firmware option).</figcaption>
   </figure>
 </section>
 
