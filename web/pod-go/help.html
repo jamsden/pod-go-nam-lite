@@ -143,6 +143,30 @@ footer { color: var(--muted); font-size: 14px; display: grid; gap: 8px; border-t
 
   <h3>HX-Companion</h3>
 
+  <details id="windows-blocked"><summary>Windows blocks the download or won't open the installer.</summary>
+    <p>HX-Companion isn't signed with a paid certificate, so Windows doesn't recognise it and warns you. There are three
+      different warnings. Button names can vary a little between versions.</p>
+    <p><b>1. Your browser stops the download</b> (Microsoft Edge: "isn't commonly downloaded")</p>
+    <ol>
+      <li>Open the downloads list (<b>Ctrl+J</b>) and find the HX-Companion file.</li>
+      <li>Click the three dots <b>…</b> beside it, then <b>Keep</b>.</li>
+      <li>If another box opens, click <b>Show more</b>, then <b>Keep anyway</b>. <b>Learn more</b> and <b>Report this app as safe</b>
+        only open Microsoft web pages; they don't unblock the file.</li>
+    </ol>
+    <p><b>2. A blue box says "Windows protected your PC"</b></p>
+    <ol>
+      <li>Click <b>More info</b>. The button you need is hidden until you do.</li>
+      <li>Click <b>Run anyway</b>.</li>
+    </ol>
+    <p><b>3. "Smart App Control" blocked the app</b></p>
+    <p>This is a stricter Windows 11 setting, and Microsoft gives no way to allow a single app. We don't suggest turning off
+      your PC's protection for our app. With Smart App Control on, HX-Companion probably won't install for now.</p>
+    <p><b>Check your download first.</b> Only get HX-Companion from our
+      <a href="https://github.com/tavishrox/pod-go-nam-lite/releases/latest">GitHub releases page</a>. To be sure the file is ours, open
+      PowerShell in your Downloads folder and run <code>Get-FileHash .\HX-Companion*.exe</code>. The result should match the
+      <b>sha256</b> code beside the Windows file on that page. If it doesn't, delete the file.</p>
+    <p>Still stuck? <a href="#ask">Tell us</a> the exact words in the box, and which browser you use.</p></details>
+
   <details><summary>HX-Companion won't connect.</summary>
     <ul>
       <li><b>Quit Line 6's editor</b> first (POD Go Edit, or HX Edit for an HX Effects or Helix): only one app can talk to the unit at a time.</li>
@@ -211,5 +235,9 @@ footer { color: var(--muted); font-size: 14px; display: grid; gap: 8px; border-t
   <p>No Line 6 firmware, code or artwork is included, and no NAM captures.</p>
 </footer>
 </div>
+<script>
+(function () { function show() { var e = location.hash && document.getElementById(location.hash.slice(1)); if (e && e.tagName === "DETAILS") { e.open = true; e.scrollIntoView(); } }
+  addEventListener("hashchange", show); show(); })();
+</script>
 </body>
 </html>
