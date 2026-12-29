@@ -27,6 +27,41 @@ summary { cursor: pointer; font-weight: 600; }
 details > *:not(summary) { margin-top: 10px; }
 kbd { font: 500 0.9em var(--mono); border: 1px solid var(--rule); border-radius: 4px; padding: 0 5px; }
 footer { color: var(--muted); font-size: 14px; display: grid; gap: 8px; border-top: 1px solid var(--rule); padding-top: 18px; }
+/* our drawings of the Windows and Edge warnings (the answer at #windows-blocked) */
+details > .wbs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin: 12px 0 16px; }
+details > .wbs.two { grid-template-columns: repeat(2, minmax(0, 320px)); }
+.wbs figure { margin: 0; display: grid; grid-row: span 2; grid-template-rows: subgrid; row-gap: 10px; }
+.wbs figcaption { font-size: 14px; line-height: 1.45; }
+.wb { background: #cfd6de; border-radius: 10px; padding: 12px; display: grid; }
+.wb > div { display: grid; }
+.wb * { font-family: "Segoe UI", system-ui, sans-serif; }
+.wb p { margin: 0 0 8px; max-width: none; color: inherit; font-size: 11px; line-height: 1.45; }
+.wb .h { display: block; font-size: 13px; line-height: 1.35; margin: 0 0 8px; overflow-wrap: anywhere; color: inherit; }
+.wb .ed { background: #fff; color: #333; border-radius: 6px; box-shadow: 0 4px 14px #0003; padding: 14px; position: relative; }
+.wb .bx { display: grid; grid-template-columns: 18px minmax(0, 1fr); column-gap: 8px; align-content: start; grid-template-rows: 1fr auto; }
+.wb .wt { width: 17px; height: 15px; background: #9a6700; color: #fff; clip-path: polygon(50% 0, 100% 100%, 0 100%); font: 700 10px/17px sans-serif; text-align: center; }
+.wb .dl { align-self: start; padding-bottom: 86px; }
+.wb .row { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 8px; margin: 0 -14px; padding: 10px 14px; border-top: 1px solid #e3e3e3; background: #f1f3f5; font-size: 11.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.wb .dots { align-self: center; font-size: 9px; letter-spacing: 1px; background: #d9dfe5; border-radius: 4px; padding: 5px 6px; }
+.wb .mn { position: absolute; right: 12px; bottom: 14px; width: 116px; background: #fff; border-radius: 6px; box-shadow: 0 3px 12px #0004; padding: 5px; display: grid; gap: 2px; font-size: 12.5px; }
+.wb .mn span { padding: 5px 10px; border-radius: 4px; }
+.wb .lk { display: grid; gap: 7px; justify-items: start; color: #1a5fc4; }
+.wb .bt { display: flex; gap: 8px; margin-top: 10px; }
+.wb .bx .bt { grid-column: 1 / -1; }
+.wb .bt span { font-size: 11.5px; font-weight: 600; padding: 6px 12px; border-radius: 3px; background: #ededed; color: #222; text-align: center; }
+.wb .bx .bt span { flex: 1; }
+.wb .bt .pri { background: #2f6fd0; color: #fff; }
+.wb .wn { background: #0067c0; color: #fff; padding: 18px 16px 16px; position: relative; min-height: 250px; display: flex; flex-direction: column; border-radius: 4px; }
+.wb .wn .h { font-size: 17px; font-weight: 400; padding-right: 26px; }
+.wb .wn .x { position: absolute; right: 0; top: 0; background: #fff; color: #222; width: 28px; height: 22px; font: 16px/21px sans-serif; text-align: center; }
+.wb .wn .bt { margin-top: auto; justify-content: flex-end; }
+.wb .wn .bt span { background: #fff; border-radius: 0; }
+.wb .hit { outline: 3px solid #ff2d8d; outline-offset: 3px; border-radius: 3px; }
+.wb .mn .hit { outline-offset: -1px; background: #dde6ee; }
+.wb .ar { font-size: 15px; line-height: 0; vertical-align: -1px; }
+.wb .u { text-decoration: underline; display: inline-block; margin-top: 7px; }
+.ringkey { outline: 2px solid #ff2d8d; outline-offset: 2px; border-radius: 3px; padding: 0 3px; margin: 0 3px; }
+@media (max-width: 760px) { details > .wbs, details > .wbs.two { grid-template-columns: minmax(0, 330px); } .wb .dl { align-self: stretch; } }
 </style>
 <link rel="stylesheet" href="neon.css">
 </head>
@@ -144,20 +179,45 @@ footer { color: var(--muted); font-size: 14px; display: grid; gap: 8px; border-t
   <h3>HX-Companion</h3>
 
   <details id="windows-blocked"><summary>Windows blocks the download or won't open the installer.</summary>
-    <p>HX-Companion isn't signed with a paid certificate, so Windows doesn't recognise it and warns you. There are three
-      different warnings. Button names can vary a little between versions.</p>
-    <p><b>1. Your browser stops the download</b> (Microsoft Edge: "isn't commonly downloaded")</p>
-    <ol>
-      <li>Open the downloads list (<b>Ctrl+J</b>) and find the HX-Companion file.</li>
-      <li>Click the three dots <b>…</b> beside it, then <b>Keep</b>.</li>
-      <li>If another box opens, click <b>Show more</b>, then <b>Keep anyway</b>. <b>Learn more</b> and <b>Report this app as safe</b>
-        only open Microsoft web pages; they don't unblock the file.</li>
-    </ol>
-    <p><b>2. A blue box says "Windows protected your PC"</b></p>
-    <ol>
-      <li>Click <b>More info</b>. The button you need is hidden until you do.</li>
-      <li>Click <b>Run anyway</b>.</li>
-    </ol>
+    <p>HX-Companion isn't signed with a paid certificate, so Windows doesn't recognise it and warns you. Find your warning
+      below and click the button <b class="ringkey">ringed in pink</b>. These are our drawings of the boxes, so yours may look a little different.</p>
+    <p><b>1. Microsoft Edge says it "isn't commonly downloaded"</b></p>
+    <div class="wbs">
+      <figure><div class="wb" role="img" aria-label="Edge's downloads list: the three dots beside the file are open, with Keep ringed"><div aria-hidden="true">
+        <div class="ed dl"><b class="h">Downloads</b><div class="row"><i class="wt" aria-hidden="true">!</i><span>HX-Companion-1.1.0-windows.exe isn't commonly downloaded. Make sure you trust…</span><span class="dots">&bull;&bull;&bull;</span></div>
+          <div class="mn"><span>Delete</span><span class="hit">Keep</span></div></div>
+      </div></div><figcaption><b>Step 1.</b> Press <b>Ctrl+J</b>, then <b>point at the file</b>: the three dots only show when you do. Click them, then <b>Keep</b>.</figcaption></figure>
+      <figure><div class="wb" role="img" aria-label="Edge's second box, with Show more ringed"><div aria-hidden="true">
+        <div class="ed bx"><i class="wt" aria-hidden="true">!</i><div><b class="h">Make sure you trust HX-Companion-1.1.0-windows.exe before you open it</b>
+          <p>Microsoft Defender SmartScreen couldn't verify if this file is safe because it isn't commonly downloaded. Make sure you trust the file you're downloading or its source before you open it.</p>
+          <p>Name: HX-Companion-1.1.0-windows.exe<br>Publisher: Unknown</p>
+          <p><span class="hit">Show more <span class="ar">&#9662;</span></span></p></div>
+          <div class="bt"><span class="pri">Delete</span><span>Cancel</span></div></div>
+      </div></div><figcaption><b>Step 2.</b> Another box opens. Click <b>Show more</b>.</figcaption></figure>
+      <figure><div class="wb" role="img" aria-label="The same box opened up, with Keep anyway ringed above Report this app as safe and Learn more"><div aria-hidden="true">
+        <div class="ed bx"><i class="wt" aria-hidden="true">!</i><div><b class="h">Make sure you trust HX-Companion-1.1.0-windows.exe before you open it</b>
+          <p>Microsoft Defender SmartScreen couldn't verify if this file is safe because it isn't commonly downloaded. Make sure you trust the file you're downloading or its source before you open it.</p>
+          <p>Name: HX-Companion-1.1.0-windows.exe<br>Publisher: Unknown</p>
+          <p>Show less <span class="ar">&#9652;</span></p><p class="lk"><span class="hit">Keep anyway</span><span>Report this app as safe</span><span>Learn more</span></p></div>
+          <div class="bt"><span class="pri">Delete</span><span>Cancel</span></div></div>
+      </div></div><figcaption><b>Step 3.</b> Click <b>Keep anyway</b>. The other two links only open Microsoft web pages.</figcaption></figure>
+    </div>
+    <p>No <b>Show more</b>? In some versions of Edge, <b>Keep anyway</b> is in the small arrow menu on the <b>Delete</b> button.
+      If Edge still won't keep the file, try downloading it in Chrome.</p>
+    <p><b>2. A box says "Windows protected your PC"</b> (usually blue, but it can match your PC's colour)</p>
+    <div class="wbs two">
+      <figure><div class="wb" role="img" aria-label="Windows protected your PC, with the More info link ringed"><div aria-hidden="true">
+        <div class="wn"><span class="x">&times;</span><b class="h">Windows protected your PC</b>
+          <p>Microsoft Defender SmartScreen prevented an unrecognized app from starting. Running this app might put your PC at risk.<br><span class="hit u">More info</span></p>
+          <div class="bt"><span>Don't run</span></div></div>
+      </div></div><figcaption><b>Step 1.</b> Click <b>More info</b>. The button you need is hidden until you do.</figcaption></figure>
+      <figure><div class="wb" role="img" aria-label="The same box after More info, with Run anyway ringed"><div aria-hidden="true">
+        <div class="wn"><span class="x">&times;</span><b class="h">Windows protected your PC</b>
+          <p>Microsoft Defender SmartScreen prevented an unrecognized app from starting. Running this app might put your PC at risk.</p><p>App: HX-Companion-1.1.0-windows.exe<br>Publisher: Unknown publisher</p>
+          <div class="bt"><span class="hit">Run anyway</span><span>Don't run</span></div></div>
+      </div></div><figcaption><b>Step 2.</b> Click <b>Run anyway</b>.</figcaption></figure>
+    </div>
+    <p>If a box says the app "isn't a Microsoft-verified app", click <b>Install anyway</b>.</p>
     <p><b>3. "Smart App Control" blocked the app</b></p>
     <p>This is a stricter Windows 11 setting, and Microsoft gives no way to allow a single app. We don't suggest turning off
       your PC's protection for our app. With Smart App Control on, HX-Companion probably won't install for now.</p>
