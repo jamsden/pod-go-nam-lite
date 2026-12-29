@@ -399,7 +399,7 @@ installed since: 20 minutes of stress on an HX Effects, no fault.
 | `HXE380_NAM-VU.hxf` | NAM A2 Lite, VU meters for HX-Companion, and the feature tag | `build.py HX_Effects_v3.80.0_0xd97239907.hxf --vu` | experimental | `d972f41` | `a00d92fcefddced0f5e083c3b2d610f1` |
 | `HXE380_NAM-AMP-PRE-CAB-VU.hxf` | NAM A2 Lite, Helix amps and preamps, the 41 classic cabs, VU meters for HX-Companion, and the feature tag | `build.py HX_Effects_v3.80.0_0xd97239907.hxf --amps HX_Stomp_v3.80.0_0x103966115.hxf --vu` | experimental | `d972f4f` | `abca6daf580857447ce0e4d1ff755a59` |
 | `HXE380_NAM-6SNAP-VU.hxf` | NAM A2 Lite, six snapshots, VU meters for HX-Companion, and the feature tag | `build.py HX_Effects_v3.80.0_0xd97239907.hxf --snapshots6 --vu` | experimental | `d972f61` | `dd40e56b88d71b539babb9d0497058f4` |
-| `HXE380_NAM-AMP-PRE-CAB-6SNAP-VU.hxf` | NAM A2 Lite, Helix amps and preamps, the 41 classic cabs, six snapshots, VU meters for HX-Companion, and the feature tag | `build.py HX_Effects_v3.80.0_0xd97239907.hxf --amps HX_Stomp_v3.80.0_0x103966115.hxf --snapshots6 --vu` | experimental | `d972f6f` | `79a82398a3e742255d21de0076eed858` |
+| `HXE380_NAM-AMP-PRE-CAB-6SNAP-VU.hxf` | NAM A2 Lite, Helix amps and preamps, the 41 classic cabs, six snapshots, VU meters for HX-Companion, and the feature tag | `build.py HX_Effects_v3.80.0_0xd97239907.hxf --amps HX_Stomp_v3.80.0_0x103966115.hxf --snapshots6 --vu` | tested | `d972f6f` | `79a82398a3e742255d21de0076eed858` |
 
 The installed amps image (`d972f07`, built outside the repository before the preamp bit existed) and the
 research builds with extra effects are in [builds.json](builds.json) but are not offered here.

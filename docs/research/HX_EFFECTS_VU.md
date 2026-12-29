@@ -25,4 +25,5 @@ address. After a change: `python3 tools/hxfx_vu.py --update-code`, then new pins
 - The build with every option ticked is byte for byte the test build installed on an HX Effects on 2026-12-29: about 20 values a second, 20
   minutes of stress with no fault, stored presets unchanged.
 - All four builds with meters pass the same 95 checks in an emulator, and differ from the build without them only in the places above.
+- The owner played that build on 2026-12-29: the meters, the compressor needles and the tuner work.
 - **Not done:** the other three haven't been installed.
