@@ -3,7 +3,7 @@
 Major changes, newest first. The repository has no version numbers, so each entry is dated and names its commit. Status labels follow the README: "ran on" means a person ran that build on that unit.
 
 
-## DATE-OF-RELEASE: HX-Companion 1.1.1, saving on Windows
+## 2026-12-29: HX-Companion 1.1.1, saving on Windows
 
 **HX-Companion 1.1.1** ([page](web/pod-go/companion.html), [download](https://github.com/tavishrox/pod-go-nam-lite/releases/latest)). App only: no firmware changed.
 
@@ -12,6 +12,7 @@ Major changes, newest first. The repository has no version numbers, so each entr
 - USB reads that stall or get lost are logged and asked for again. A POD Go went quiet twice on Windows with a test version before this; it hasn't since, and the cause wasn't found.
 - The newest 200 preset copies are kept and older ones go to the bin; whole-pedal backups are never removed. Settings > Backups opens the folder.
 - The version number shows at the bottom of the window.
+- Not rechecked on a Helix.
 
 ## 2026-12-29: HX-Companion 1.1.0, VU meters, six snapshots on the HX Effects, and a freeze fixed
 
