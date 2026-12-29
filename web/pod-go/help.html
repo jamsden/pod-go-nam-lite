@@ -91,6 +91,8 @@ details > .wbs.two { grid-template-columns: repeat(2, minmax(0, 320px)); }
     <code>e0ea3e1ed32f0f353b79f6ad39631838</code>). If you no longer have it, download it again from
     <a href="https://line6.com/software/">line6.com/software</a> (<a href="how-to.html#stock">step 2 of the guide</a>).
     Use it unchanged: never a file built on the setup page.</p>
+  <p id="updater"><b>If Line 6 Central gives an error</b> soon after the update starts: turn the POD Go off, turn it on <b>normally</b> (no buttons held),
+    and install the same stock file with <b>Line 6 Updater</b> instead. That worked for a user whose POD Go gave an error each time in update mode.</p>
   <p>The mod never touches the bootloader, so this always works. To restore presets and IRs, use POD Go Edit's
     <i>Restore From Backup</i>.</p>
   <h3 id="reset">Last resort: reset the POD Go</h3>
@@ -235,6 +237,12 @@ details > .wbs.two { grid-template-columns: repeat(2, minmax(0, 320px)); }
       <li>On Windows with an HX Effects or Helix, install HX Edit for the same reason.</li>
       <li>Connect the unit straight to the computer, not through a hub or dock.</li>
     </ul></details>
+
+  <details id="windows-saving"><summary>Saving to the pedal fails on Windows, or "Unauthorized changes blocked" pops up.</summary>
+    <p>Update to <b>HX-Companion 1.1.1</b> or later (<b>Settings</b> &gt; <b>Updates</b>). Before each save the app keeps a copy of the preset it
+      replaces. Older versions kept it in Documents, and a Windows setting called <b>Controlled folder access</b> can stop apps writing there, so the
+      save stopped too. The copies now go in <b>HX-Companion backups</b> in your user folder. You don't need to turn any Windows protection off.</p>
+    <p>Copies made by older versions stay in Documents, in <b>POD Go Companion</b>.</p></details>
 
   <details><summary>Windows says "The device was disconnected".</summary>
     <p>Check that POD Go Edit (and with it Line 6's POD Go driver) is installed, then click <b>Connect POD Go</b>
