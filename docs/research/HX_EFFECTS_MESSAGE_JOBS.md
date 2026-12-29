@@ -16,6 +16,6 @@ an error the callers already handle. The timer waits 20 ms. The feature tag does
 ## Checked
 - In an emulator, all four builds: 200 messages with the memory full leave 5 jobs taken (stock: all 60), and address 0 is never written.
 - Each build is its earlier pinned file plus this change and nothing else.
-- On an HX Effects (2026-12-29): a local build with every option and level meters ran 20 minutes of snapshots, whole presets, loads and
+- On an HX Effects (2026-12-29): the build with every option ran 20 minutes of snapshots, whole presets, loads and
   reconnects, no fault. All stored presets were the same afterwards.
-- **Not proven:** that this fault ever crashed an HX Effects. The four files themselves haven't been installed.
+- **Not proven:** that this fault ever crashed an HX Effects. Only the build with every option (`HXE380_NAM-AMP-PRE-CAB-6SNAP-VU.hxf`) has been installed.

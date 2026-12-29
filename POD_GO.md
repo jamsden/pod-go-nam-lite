@@ -385,8 +385,10 @@ python3 build.py HX_Effects_v3.80.0_0xd97239907.hxf --amps HX_Stomp_v3.80.0_0x10
 Every build has the preset freeze fix of 2026-12-26. Builds made before that fix can freeze the unit when changing presets.
 
 Every build also mends a fault in the stock firmware's USB messages (2026-12-29, `tools/hxfx_jobs.py`,
-[notes](docs/research/HX_EFFECTS_MESSAGE_JOBS.md)). The four files below haven't been installed since. The build with every option,
-plus level meters, ran on an HX Effects with the same change: 20 minutes of stress, no fault.
+[notes](docs/research/HX_EFFECTS_MESSAGE_JOBS.md)). Of the files below, only the one with every option has been
+installed since: 20 minutes of stress on an HX Effects, no fault.
+
+`--vu` ([notes](docs/research/HX_EFFECTS_VU.md)) goes with any of them: HX-Companion then shows the output level and a compressor's gain reduction.
 
 | File | Adds | Command | Label | Feature tag | MD5 |
 |---|---|---|---|---|---|
@@ -394,6 +396,10 @@ plus level meters, ran on an HX Effects with the same change: 20 minutes of stre
 | `HXE380_NAM-AMP-PRE-CAB.hxf` | NAM A2 Lite, Helix amps and preamps, the 41 classic cabs, and the feature tag | `build.py HX_Effects_v3.80.0_0xd97239907.hxf --amps HX_Stomp_v3.80.0_0x103966115.hxf` | experimental | `d972f0f` | `20c537a51feb54a43968c57c35100dab` |
 | `HXE380_NAM-6SNAP.hxf` | NAM A2 Lite, six snapshots, and the feature tag | `build.py HX_Effects_v3.80.0_0xd97239907.hxf --snapshots6` | experimental | `d972f21` | `8e9119f482269e1105699a119a39fabf` |
 | `HXE380_NAM-AMP-PRE-CAB-6SNAP.hxf` | NAM A2 Lite, Helix amps and preamps, the 41 classic cabs, six snapshots, and the feature tag | `build.py HX_Effects_v3.80.0_0xd97239907.hxf --amps HX_Stomp_v3.80.0_0x103966115.hxf --snapshots6` | experimental | `d972f2f` | `77305e03d221542b826ade343c9879cd` |
+| `HXE380_NAM-VU.hxf` | NAM A2 Lite, VU meters for HX-Companion, and the feature tag | `build.py HX_Effects_v3.80.0_0xd97239907.hxf --vu` | experimental | `d972f41` | `a00d92fcefddced0f5e083c3b2d610f1` |
+| `HXE380_NAM-AMP-PRE-CAB-VU.hxf` | NAM A2 Lite, Helix amps and preamps, the 41 classic cabs, VU meters for HX-Companion, and the feature tag | `build.py HX_Effects_v3.80.0_0xd97239907.hxf --amps HX_Stomp_v3.80.0_0x103966115.hxf --vu` | experimental | `d972f4f` | `abca6daf580857447ce0e4d1ff755a59` |
+| `HXE380_NAM-6SNAP-VU.hxf` | NAM A2 Lite, six snapshots, VU meters for HX-Companion, and the feature tag | `build.py HX_Effects_v3.80.0_0xd97239907.hxf --snapshots6 --vu` | experimental | `d972f61` | `dd40e56b88d71b539babb9d0497058f4` |
+| `HXE380_NAM-AMP-PRE-CAB-6SNAP-VU.hxf` | NAM A2 Lite, Helix amps and preamps, the 41 classic cabs, six snapshots, VU meters for HX-Companion, and the feature tag | `build.py HX_Effects_v3.80.0_0xd97239907.hxf --amps HX_Stomp_v3.80.0_0x103966115.hxf --snapshots6 --vu` | experimental | `d972f6f` | `79a82398a3e742255d21de0076eed858` |
 
 The installed amps image (`d972f07`, built outside the repository before the preamp bit existed) and the
 research builds with extra effects are in [builds.json](builds.json) but are not offered here.

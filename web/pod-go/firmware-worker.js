@@ -76,6 +76,9 @@ var SOURCES = [
   "tools/hxfx_snap6.py",
   "tools/snap6fx/code.bin",
   "tools/snap6fx/code.json",
+  "tools/hxfx_vu.py",
+  "tools/vufx/code.bin",
+  "tools/vufx/code.json",
   "tools/hxfx_jobs.py",
   "tools/jobsfx/code.bin",
   "tools/jobsfx/code.json",
@@ -158,7 +161,7 @@ async function boot() {
     if (!r.ok) throw new Error("Could not load " + path + " (" + r.status + ").");
     return [path, new Uint8Array(await r.arrayBuffer())];
   }));
-  ["/repo", "/repo/tools", "/repo/tools/sharc", "/repo/tools/ramboot", "/repo/tools/snap6fx", "/repo/tools/jobsfx", "/repo/podgo", "/repo/podgo/snap6", "/repo/podgo/vu", "/repo/podgo/jobs", "/repo/build", "/repo/art", "/repo/art/toneshift-splash"].forEach(function (d) {
+  ["/repo", "/repo/tools", "/repo/tools/sharc", "/repo/tools/ramboot", "/repo/tools/snap6fx", "/repo/tools/vufx", "/repo/tools/jobsfx", "/repo/podgo", "/repo/podgo/snap6", "/repo/podgo/vu", "/repo/podgo/jobs", "/repo/build", "/repo/art", "/repo/art/toneshift-splash"].forEach(function (d) {
     try { p.FS.mkdir(d); } catch (e) { /* exists */ }
   });
   files.forEach(function (f) { p.FS.writeFile("/repo/" + f[0], f[1]); });
@@ -181,7 +184,7 @@ async function loadSplash(p) {
 
 async function build(stock, splash, names, snap6, only6, hxfx, hidden, stomp, stompfw, vu) {
   if (stompfw) return buildStomp(stock);
-  if (hxfx) return buildHxfx(stock, stomp, snap6);
+  if (hxfx) return buildHxfx(stock, stomp, snap6, vu);
   var of = only6 ? 5 : 6;
   // short names, as podgo/build_podgo.py out_name(): PG250_ then the features
   var outName = "PG250_" + ["NAM"].concat(splash ? ["SPLASH"] : [], names ? ["NAMES"] : [], snap6 ? ["6SNAP"] : [], hidden && !only6 ? ["FX5"] : [], vu && !only6 ? ["VU"] : []).join("-") + ".hxf";
@@ -244,8 +247,8 @@ async function build(stock, splash, names, snap6, only6, hxfx, hidden, stomp, st
 
 // NAM A2 Lite for the HX Effects 3.80.0: build.py's steps for that unit (no simulator check, as above).
 // No RAM run: the RAM loader is the HX Stomp's and the POD Go's, so `built` stays unset.
-async function buildHxfx(stock, stomp, snap6) {
-  var amps = !!stomp, of = 9 + (snap6 ? 1 : 0);
+async function buildHxfx(stock, stomp, snap6, vu) {
+  var amps = !!stomp, of = 9 + (snap6 ? 1 : 0) + (vu ? 1 : 0);
   progress(1, of, "Loading the build tools (about 15 MB, once)…");
   var p = await boot();
   if (built) { try { p.FS.unlink("/repo/build/" + built); } catch (e) { /* gone */ } built = null; }
@@ -271,7 +274,7 @@ async function buildHxfx(stock, stomp, snap6) {
   }
   // the build this makes, from builds.json: its file name and pinned MD5
   var pin = JSON.parse(p.runPython("import builds, json; b = builds.find('hxfx', " +
-    (amps ? "['nam', 'amps', 'preamps', 'cabs']" : "['nam']") + (snap6 ? " + ['snap6']" : "") + ", 'tag2'); json.dumps([b['out'], b['md5'], b['label']])"));
+    (amps ? "['nam', 'amps', 'preamps', 'cabs']" : "['nam']") + (snap6 ? " + ['snap6']" : "") + (vu ? " + ['vu']" : "") + ", 'tag2'); json.dumps([b['out'], b['md5'], b['label']])"));
   var outName = pin[0];
   var run = p.globals.get("run");
   function step(n, text, argv) {
@@ -281,7 +284,7 @@ async function buildHxfx(stock, stomp, snap6) {
     post({ type: "log", text: out });
     return out;
   }
-  var tmp = ["nam_lite_0.l6ia", "nam_lite.l6ia", "nam_tag.l6ia", "nam_six.l6ia", "nam_jobs.l6ia", "nam_lite.asm", "stock.hxf", "stomp.hxf", outName];
+  var tmp = ["nam_lite_0.l6ia", "nam_lite.l6ia", "nam_tag.l6ia", "nam_six.l6ia", "nam_vu.l6ia", "nam_jobs.l6ia", "nam_lite.asm", "stock.hxf", "stomp.hxf", outName];
   try {
     step(3, "Building the NAM kernel…", ["tools/sharc/nam_multi.py"].concat(HXFX_KERNEL_ARGS, ["-o", "build/nam_lite.asm"]));
     step(4, "Adding NAM A2 Lite to Distortion > Mono…", ["tools/patch_amp.py", "effects-eq", "build/stock.hxf", "build/nam_lite_0.l6ia"]);
@@ -292,6 +295,7 @@ async function buildHxfx(stock, stomp, snap6) {
     else step(n++, "Adding the feature tag for HX-Companion…", ["tools/hxfx_tag.py", "build/nam_lite.l6ia", "build/nam_tag.l6ia", "nam"]);
     var image = snap6 ? "build/nam_six.l6ia" : "build/nam_tag.l6ia";
     if (snap6) step(n++, "Adding six snapshots…", ["tools/hxfx_snap6.py", "build/nam_tag.l6ia", image]);
+    if (vu) { step(n++, "Adding the VU meters…", ["tools/hxfx_vu.py", image, "build/nam_vu.l6ia"]); image = "build/nam_vu.l6ia"; }
     step(n++, "Mending the firmware's USB messages…", ["tools/hxfx_jobs.py", image, "build/nam_jobs.l6ia"]);
     image = "build/nam_jobs.l6ia";
     var report = step(n++, "Checking every checksum…", ["tools/l6ia_verify.py", image]);
@@ -304,7 +308,7 @@ async function buildHxfx(stock, stomp, snap6) {
     tmp.forEach(function (f) { try { p.FS.unlink("/repo/build/" + f); } catch (e) { /* gone */ } });
   }
   var buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
-  post({ type: "done", file: outName, bytes: buf, md5: outMd5, pinned: outMd5 === pin[1], label: pin[2], hxfx: true, amps: amps, snap6: !!snap6 }, [buf]);
+  post({ type: "done", file: outName, bytes: buf, md5: outMd5, pinned: outMd5 === pin[1], label: pin[2], hxfx: true, amps: amps, snap6: !!snap6, vu: !!vu }, [buf]);
 }
 
 // NAM A2 Lite for the HX Stomp and HX Stomp XL 3.80.0: build.py's own KERNEL and STEPS for the unit the file is for

@@ -3,7 +3,7 @@
 
 usage: python3 build.py <HX_Stomp_v3.80.0_0x103966115.hxf | HX_Stomp_XL_v3.80.0_0x103966115.hxf |
                          HX_Effects_v3.80.0_0xd97239907.hxf> [-o out.hxf] [--no-check]
-                         [--amps HX_Stomp_v3.80.0_0x103966115.hxf] [--snapshots6]   (HX Effects only)
+                         [--amps HX_Stomp_v3.80.0_0x103966115.hxf] [--snapshots6] [--vu]   (HX Effects only)
 
 The input is Line 6's own firmware file for your unit, version 3.80.0
 (Line 6 Updater keeps a copy; see README.md). Nothing of it is in this
@@ -33,6 +33,7 @@ d972f01; --tag, which used to ask for it, is still accepted), and mend a fault i
             Line 6's own HX Stomp 3.80.0 file, where the amps' menus and tables come from
   --snapshots6   six snapshots: hold MODE in Snapshot mode (tools/hxfx_snap6.py); alone or with --amps.
             Presets saved with snapshot 5 or 6 load their snapshots only on a build with this option
+  --vu      output level and gain reduction over USB, for HX-Companion's VU meters (tools/hxfx_vu.py)
 """
 import hashlib
 import os
@@ -106,11 +107,11 @@ def main():
     unit = STOCK_MD5[md5]
     print(f"stock firmware: {unit.replace('_', ' ')} 3.80.0")
     amps = os.path.abspath(argv[argv.index("--amps") + 1]) if "--amps" in argv else None
-    snap6 = "--snapshots6" in argv
+    snap6, vu = "--snapshots6" in argv, "--vu" in argv
     tag = unit == "HX_Effects"                    # always: HX-Companion takes an untagged build for stock
-    if not tag and (amps or snap6 or "--tag" in argv):
-        sys.exit("--tag, --amps and --snapshots6 are for the HX Effects only.")
-    feats = (["nam", "amps", "preamps", "cabs"] if amps else ["nam"]) + (["snap6"] if snap6 else [])
+    if not tag and (amps or snap6 or vu or "--tag" in argv):
+        sys.exit("--tag, --amps, --snapshots6 and --vu are for the HX Effects only.")
+    feats = (["nam", "amps", "preamps", "cabs"] if amps else ["nam"]) + (["snap6"] if snap6 else []) + (["vu"] if vu else [])
     name = builds.find("hxfx", feats, variant="tag2")["out"] if tag else f"{unit}_v3.80.0_NAM_A2_Lite.hxf"
     out = os.path.abspath(argv[argv.index("-o") + 1]) if "-o" in argv else os.path.join(HERE, "build", name)
     build = os.path.join(HERE, "build")
@@ -138,6 +139,9 @@ def main():
         os.replace(tagged, image)
         if snap6:
             run(py, "tools/hxfx_snap6.py", image, tagged)
+            os.replace(tagged, image)
+        if vu:
+            run(py, "tools/hxfx_vu.py", image, tagged)
             os.replace(tagged, image)
         run(py, "tools/hxfx_jobs.py", image, tagged)     # last: a fault in the stock firmware's USB messages, mended
         os.replace(tagged, image)

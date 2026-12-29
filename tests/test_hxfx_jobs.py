@@ -35,7 +35,7 @@ def test_every_build_and_the_page_use_it():
     for f in ('tools/hxfx_jobs.py', 'tools/jobsfx/code.bin', 'tools/jobsfx/code.json'):
         assert '"%s"' % f in js and os.path.exists(os.path.join(ROOT, f)), f
     for text in (js[js.index('async function buildHxfx'):], open(os.path.join(ROOT, 'build.py')).read()):
-        assert text.rindex('tools/hxfx_snap6.py"') < text.index('"tools/hxfx_jobs.py"') < text.index('"tools/l6ia_verify.py"')      # last
+        assert text.rindex('tools/hxfx_snap6.py"') < text.index('"tools/hxfx_vu.py", image') < text.index('"tools/hxfx_jobs.py"') < text.index('"tools/l6ia_verify.py"')      # last
     for b in builds.all_for('hxfx'):
-        if b.get('variant') == 'tag2' and 'extras' not in b['features']:
+        if b.get('variant') == 'tag2' and 'extras' not in b['features'] and 'vu' not in b['features']:
             assert b['before_mend_md5'] != b['md5']

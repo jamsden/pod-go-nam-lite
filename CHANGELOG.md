@@ -18,8 +18,15 @@ Major changes, newest first. The repository has no version numbers, so each entr
 - The same fault as on the POD Go: fast traffic from a computer could use up the pedal's message jobs, and the firmware then wrote
   over the start of its memory. The USB link's timer also answers after 20 ms instead of 200. Nothing changes in the sound or the presets.
 - Ran on an HX Effects for 20 minutes with snapshot changes, whole presets sent, loads and reconnects throughout: no faults. That was
-  a build with every option and level meters; the four files made here have the same change and haven't been installed.
+  the build with every option; the others have the same change and haven't been installed.
 - All four HX Effects pins changed; the old MD5s are in `builds.json` (`before_mend_md5`). All are marked experimental until installed.
+
+**New option: VU meters on the HX Effects** (off by default, a tick box on the [HX Effects page](web/hx-effects/) and `build.py --vu`)
+
+- HX-Companion 1.1.0 shows the HX Effects' own output level on VU meters, and how hard a compressor is working, about 20 times a
+  second. No change to the sound, the presets or the pedal's screen.
+- The build with every option ticked was installed on an HX Effects. The other three with meters use the same code and have been checked in
+  an emulator; they haven't been installed.
 
 **New option: six snapshots on the HX Effects** (off by default, on the [HX Effects page](web/hx-effects/) and `build.py --snapshots6`)
 

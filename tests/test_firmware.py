@@ -42,10 +42,11 @@ def test_build(tmp_path, env):
 
 # The HX Effects with its feature tag (tools/hxfx_tag.py; --tag still accepted), and with the Helix amps, preamps and classic cabs
 # (--amps, tools/hx_effects_amps.py, from the user's own HX Stomp 3.80.0 file). Both must be the very bytes pinned in
-# builds.json (variant tag2). --snapshots6 (tools/hxfx_snap6.py) on either; the message jobs (tools/hxfx_jobs.py) on all.
+# builds.json (variant tag2). --snapshots6 (tools/hxfx_snap6.py) and --vu (tools/hxfx_vu.py) on either; the message jobs (tools/hxfx_jobs.py) on all.
+@pytest.mark.parametrize("vu", [False, True], ids=["plain", "vu"])
 @pytest.mark.parametrize("six", [False, True], ids=["four", "six"])
 @pytest.mark.parametrize("opt,feats", [(["--tag"], ["nam"]), (["--amps"], ["nam", "amps", "preamps", "cabs"])], ids=["nam", "amps"])
-def test_build_hxfx_tagged(tmp_path, opt, feats, six):
+def test_build_hxfx_tagged(tmp_path, opt, feats, six, vu):
     stock = os.environ.get("HX_EFFECTS_HXF")
     if not stock:
         pytest.skip("HX_EFFECTS_HXF is not set")
@@ -56,6 +57,8 @@ def test_build_hxfx_tagged(tmp_path, opt, feats, six):
         opt = opt + [stomp]
     if six:
         opt, feats = opt + ["--snapshots6"], feats + ["snap6"]
+    if vu:
+        opt, feats = opt + ["--vu"], feats + ["vu"]
     out = tmp_path / "out.hxf"
     r = subprocess.run([sys.executable, str(ROOT / "build.py"), stock, *opt, "-o", str(out), "--no-check"],
                        capture_output=True, text=True, cwd=ROOT)

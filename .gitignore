@@ -14,6 +14,7 @@ __pycache__/
 !podgo/vu/vu_code.bin
 !podgo/jobs/jobs_code.bin
 !tools/jobsfx/code.bin
+!tools/vufx/code.bin
 !tools/snap6fx/code.bin
 
 # POD Go: never publish Line 6 firmware, builds, artwork taken from it, recordings or captures
