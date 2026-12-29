@@ -3,7 +3,14 @@
 Major changes, newest first. The repository has no version numbers, so each entry is dated and names its commit. Status labels follow the README: "ran on" means a person ran that build on that unit.
 
 
-## Next release: HX Effects no longer freezes when changing presets
+## 2026-12-29: HX-Companion 1.1.0, VU meters, six snapshots on the HX Effects, and a freeze fixed
+
+**HX-Companion 1.1.0** ([page](web/pod-go/companion.html), [download](https://github.com/tavishrox/pod-go-nam-lite/releases/latest)): drawn
+pedals, amps and cabs; EQ curves; a Levels page; VU meters, moving needles and Match levels with the VU firmware; undo and redo; Global EQ and
+settings on footswitches for the POD Go; drag and drop; backup of every preset; loopers and six snapshots on the HX Effects; path B's own
+input and output on the Helix; a demo that needs no pedal. The release notes list the fixes.
+
+**HX Effects: changing presets no longer freezes the pedal**
 
 - **Fixed: changing presets could freeze the whole HX Effects** until it was turned off and on, with every build made
   here so far (NAM on its own, and NAM with amps, preamps and cabs), even in presets without NAM. The cause was this
@@ -44,13 +51,14 @@ Major changes, newest first. The repository has no version numbers, so each entr
   second. No change to the sound, the presets or the POD Go's screen. In the app: **Levels**, then **VU meters**.
 - The meters follow the playing within about a tenth of a second (timed on a POD Go with a recorded guitar).
 - Ran on a POD Go for 20 minutes at about 20 times the rate the app uses, with snapshot changes, whole presets sent and
-  reconnects throughout: no faults. That was from the pedal's memory; it's the same file the setup page makes.
+  reconnects throughout: no faults. The same file the setup page makes is now installed on that POD Go and passed again.
 
 **Every POD Go build: a fault in the stock firmware's USB messages is mended** (`podgo/message_jobs.py`)
 
 - Fast traffic from a computer could use up the POD Go's message jobs, and the firmware then wrote over the start of its
   memory. Nothing changes in the sound or the presets.
-- All 25 POD Go pins changed; the old MD5s are in `builds.json`. The builds are marked experimental again until the new files have been installed.
+- All 25 POD Go pins changed; the old MD5s are in `builds.json`. The build with every option has been installed and played, and is marked tested; the others are
+  marked experimental until installed.
 
 **The POD Go's ToneShift Edition is now called Splash**, because that is what it is: a splash screen. The tick box, the feature
 pill, `build_podgo.py --splash` and the file names (`PG250_NAM-SPLASH-...` instead of `PG250_NAM-ED-...`) all say so. The

@@ -181,11 +181,11 @@ stock block stays (`podgo/hidden_blocks.py`).
 - Tested from RAM on a POD Go Wireless (with six snapshots and Splash): all five play, every
   knob works, presets keep them, and the stock blocks, Legacy ones included, still work.
 
-### VU meters (experimental)
+### VU meters
 
 Tick **VU meters** on the setup page (or `--vu` on the command line). HX-Companion can then show the POD Go's output level
 on VU meters (**Levels**, then **VU meters**) and move a compressor's needle, live over USB. The sound, the presets and the POD Go's own screen stay as they
-are. How it works: `docs/research/POD_GO_VU.md`. That build ran from RAM on a POD Go Wireless: 20 minutes of constant
+are. How it works: `docs/research/POD_GO_VU.md`. The build with every option is installed on a POD Go Wireless: 20 minutes of constant
 traffic without a fault, and the meters follow the playing within about a tenth of a second.
 
 ### DSP use
@@ -352,7 +352,7 @@ Install every one as in [Install](#install); [Recovery](#recovery) is the same f
 | `PG250_NAM-NAMES-FX5-VU.hxf` | NAM A2 Lite, capture names on the Model knob, five more effects, VU meters | `podgo/build_podgo.py --hidden-blocks --vu` | experimental | `v2.01-19-g6e98f53` | `295f16df6a2d822877b3110812af37d7` |
 | `PG250_NAM-SPLASH-NAMES-FX5-VU.hxf` | NAM A2 Lite, ToneShift splash screen, capture names on the Model knob, five more effects, VU meters | `podgo/build_podgo.py --splash --hidden-blocks --vu` | experimental | `v2.01-19-g6e98fd3` | `678a9cd6a50ee84d52857f15010ba7f7` |
 | `PG250_NAM-NAMES-6SNAP-FX5-VU.hxf` | NAM A2 Lite, capture names on the Model knob, six snapshots and hybrid mode, five more effects, VU meters | `podgo/build_podgo.py --snapshots6 --hidden-blocks --vu` | experimental | `v2.01-19-g6e98f73` | `65dd175fd99b1ea03d28da6d151dc888` |
-| `PG250_NAM-SPLASH-NAMES-6SNAP-FX5-VU.hxf` | NAM A2 Lite, ToneShift splash screen, capture names on the Model knob, six snapshots and hybrid mode, five more effects, VU meters | `podgo/build_podgo.py --splash --snapshots6 --hidden-blocks --vu` | experimental | `v2.01-19-g6e98ff3` | `4c7a7e17d879d65744094c387d0dbc19` |
+| `PG250_NAM-SPLASH-NAMES-6SNAP-FX5-VU.hxf` | NAM A2 Lite, ToneShift splash screen, capture names on the Model knob, six snapshots and hybrid mode, five more effects, VU meters | `podgo/build_podgo.py --splash --snapshots6 --hidden-blocks --vu` | tested | `v2.01-19-g6e98ff3` | `4c7a7e17d879d65744094c387d0dbc19` |
 
 ## Tested on the unit
 
