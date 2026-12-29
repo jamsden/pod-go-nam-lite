@@ -13,6 +13,14 @@ Major changes, newest first. The repository has no version numbers, so each entr
   build has the same fix; it hasn't been installed.
 - All three HX Effects pins changed; the old MD5s are in the notes in `builds.json`.
 
+**Every HX Effects build: a fault in the stock firmware's USB messages is mended** (`tools/hxfx_jobs.py`)
+
+- The same fault as on the POD Go: fast traffic from a computer could use up the pedal's message jobs, and the firmware then wrote
+  over the start of its memory. The USB link's timer also answers after 20 ms instead of 200. Nothing changes in the sound or the presets.
+- Ran on an HX Effects for 20 minutes with snapshot changes, whole presets sent, loads and reconnects throughout: no faults. That was
+  a build with every option and level meters; the four files made here have the same change and haven't been installed.
+- All four HX Effects pins changed; the old MD5s are in `builds.json` (`before_mend_md5`). All are marked experimental until installed.
+
 **New option: six snapshots on the HX Effects** (off by default, on the [HX Effects page](web/hx-effects/) and `build.py --snapshots6`)
 
 - In Snapshot mode, hold MODE: the bottom row is snapshots 1 2 3 and the top row 4 5 6. Hold it again for the normal
@@ -20,7 +28,7 @@ Major changes, newest first. The repository has no version numbers, so each entr
 - **Presets saved with snapshot 5 or 6 need a six-snapshot build.** Remove 5 and 6 with HX-Companion before you change
   to any other firmware, or their snapshots won't load properly.
 - Ran on an HX Effects with the amps, preamps and cabs. The version with NAM only uses the same code and has been
-  checked in an emulator; it hasn't been installed. Without the option, every build is the same file as before.
+  checked in an emulator; it hasn't been installed.
 
 **New option: VU meters on the POD Go** (off by default, a tick box on the [setup page](web/pod-go/) and `build_podgo.py --vu`)
 

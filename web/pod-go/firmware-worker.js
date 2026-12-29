@@ -76,6 +76,9 @@ var SOURCES = [
   "tools/hxfx_snap6.py",
   "tools/snap6fx/code.bin",
   "tools/snap6fx/code.json",
+  "tools/hxfx_jobs.py",
+  "tools/jobsfx/code.bin",
+  "tools/jobsfx/code.json",
   "tools/kit_patch_amp.py",
   "tools/sharc/entry4_blob.py",
   "tools/sharc/nam_lite.py",
@@ -155,7 +158,7 @@ async function boot() {
     if (!r.ok) throw new Error("Could not load " + path + " (" + r.status + ").");
     return [path, new Uint8Array(await r.arrayBuffer())];
   }));
-  ["/repo", "/repo/tools", "/repo/tools/sharc", "/repo/tools/ramboot", "/repo/tools/snap6fx", "/repo/podgo", "/repo/podgo/snap6", "/repo/podgo/vu", "/repo/podgo/jobs", "/repo/build", "/repo/art", "/repo/art/toneshift-splash"].forEach(function (d) {
+  ["/repo", "/repo/tools", "/repo/tools/sharc", "/repo/tools/ramboot", "/repo/tools/snap6fx", "/repo/tools/jobsfx", "/repo/podgo", "/repo/podgo/snap6", "/repo/podgo/vu", "/repo/podgo/jobs", "/repo/build", "/repo/art", "/repo/art/toneshift-splash"].forEach(function (d) {
     try { p.FS.mkdir(d); } catch (e) { /* exists */ }
   });
   files.forEach(function (f) { p.FS.writeFile("/repo/" + f[0], f[1]); });
@@ -242,7 +245,7 @@ async function build(stock, splash, names, snap6, only6, hxfx, hidden, stomp, st
 // NAM A2 Lite for the HX Effects 3.80.0: build.py's steps for that unit (no simulator check, as above).
 // No RAM run: the RAM loader is the HX Stomp's and the POD Go's, so `built` stays unset.
 async function buildHxfx(stock, stomp, snap6) {
-  var amps = !!stomp, of = 8 + (snap6 ? 1 : 0);
+  var amps = !!stomp, of = 9 + (snap6 ? 1 : 0);
   progress(1, of, "Loading the build tools (about 15 MB, once)…");
   var p = await boot();
   if (built) { try { p.FS.unlink("/repo/build/" + built); } catch (e) { /* gone */ } built = null; }
@@ -278,7 +281,7 @@ async function buildHxfx(stock, stomp, snap6) {
     post({ type: "log", text: out });
     return out;
   }
-  var tmp = ["nam_lite_0.l6ia", "nam_lite.l6ia", "nam_tag.l6ia", "nam_six.l6ia", "nam_lite.asm", "stock.hxf", "stomp.hxf", outName];
+  var tmp = ["nam_lite_0.l6ia", "nam_lite.l6ia", "nam_tag.l6ia", "nam_six.l6ia", "nam_jobs.l6ia", "nam_lite.asm", "stock.hxf", "stomp.hxf", outName];
   try {
     step(3, "Building the NAM kernel…", ["tools/sharc/nam_multi.py"].concat(HXFX_KERNEL_ARGS, ["-o", "build/nam_lite.asm"]));
     step(4, "Adding NAM A2 Lite to Distortion > Mono…", ["tools/patch_amp.py", "effects-eq", "build/stock.hxf", "build/nam_lite_0.l6ia"]);
@@ -289,6 +292,8 @@ async function buildHxfx(stock, stomp, snap6) {
     else step(n++, "Adding the feature tag for HX-Companion…", ["tools/hxfx_tag.py", "build/nam_lite.l6ia", "build/nam_tag.l6ia", "nam"]);
     var image = snap6 ? "build/nam_six.l6ia" : "build/nam_tag.l6ia";
     if (snap6) step(n++, "Adding six snapshots…", ["tools/hxfx_snap6.py", "build/nam_tag.l6ia", image]);
+    step(n++, "Mending the firmware's USB messages…", ["tools/hxfx_jobs.py", image, "build/nam_jobs.l6ia"]);
+    image = "build/nam_jobs.l6ia";
     var report = step(n++, "Checking every checksum…", ["tools/l6ia_verify.py", image]);
     if (report.indexOf("ALL OK") < 0) throw new Error("The built image failed its checksum check.");
     step(n++, "Packing the file…", ["tools/hxf.py", "pack", image, "build/" + outName, "--donor", "build/stock.hxf"]);

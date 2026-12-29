@@ -84,25 +84,53 @@ def update_code():
     print('%s: %d bytes, %d symbols, %d relocations' % (CODE, len(code), len(syms), len(rel)))
 
 
-def code_at(base):
-    """The committed code moved to base, and {symbol: address}."""
-    with open(CODE, 'rb') as f:
+def move_code(code_bin, meta_json, base):
+    """Committed code moved to base, and {symbol: address}."""
+    with open(code_bin, 'rb') as f:
         code = bytearray(f.read())
-    with open(META) as f:
+    with open(meta_json) as f:
         meta = json.load(f)
     for k in meta['relocations']:
         struct.pack_into('<I', code, k, struct.unpack_from('<I', code, k)[0] - meta['base'] + base)
     return bytes(code), {n: base + v for n, v in meta['symbols'].items()}
 
 
+def code_at(base):
+    return move_code(CODE, META, base)
+
+
+def open_segment(old, who):
+    """Room for code of ours at the end of Entry 0: (a copy, the application's segment, the segment's header,
+    its length so far with the padding, the address the code will have). close_segment() puts the code in."""
+    e0, segs = bytearray(old), effects._segs(old)              # (header, data, length, address, end)
+    app, last = next(s for s in segs if s[3] == APP_VA), segs[-1]
+    if struct.unpack_from('<I', old, 4)[0] != len(old) or last[4] != len(old):
+        raise SystemExit(who + ': Entry 0 does not end with its last segment')
+    if last[3] == SEG_VA:                                      # there is one already (the amps build's): grow it
+        head, length = last[0], last[2]
+        pad = -length % 16
+    elif len(segs) == 4 and not any(SEG_VA <= s[3] < SEG_VA + 0x100000 for s in segs):
+        head, length, pad = len(old), 0, 0                     # a NAM-only build: a segment of our own
+        e0 += bytes(12)
+        assert struct.unpack_from('<I', old, 16)[0] == 4
+        struct.pack_into('<I', e0, 16, 5)
+    else:
+        raise SystemExit(who + ': unexpected segments in Entry 0')
+    e0 += bytes(pad)
+    return e0, app, head, length + pad, SEG_VA + length + pad
+
+
+def close_segment(e0, head, length, code):
+    e0 += code
+    struct.pack_into('<I', e0, 4, len(e0))
+    struct.pack_into('<3I', e0, head, length + len(code), SEG_VA, len(e0))
+
+
 def patch(l6):
     """l6ia bytes of a tagged HX Effects build -> the same with six snapshots."""
     old = bytes(kp.get_entry_swapped(l6, 0))
-    e0, segs = bytearray(old), effects._segs(old)              # (header, data, length, address, end)
-    app = next(s for s in segs if s[3] == APP_VA)
+    e0, app, head, room, base = open_segment(old, 'hxfx_snap6')
     off = lambda va: va - APP_VA + app[1]  # noqa: E731
-    if struct.unpack_from('<I', old, 4)[0] != len(old) or segs[-1][4] != len(old):
-        raise SystemExit('hxfx_snap6: Entry 0 does not end with its last segment')
 
     prefix = builds.load()['tags']['hxfx']['prefix'].encode()
     at = [k for k in range(len(old) - 8) if old[k:k + len(prefix)] == prefix and old[k + 7] == 0]
@@ -112,22 +140,8 @@ def patch(l6):
     if 'snap6' in feats:
         raise SystemExit('hxfx_snap6: this image has six snapshots already')
 
-    last = segs[-1]
-    if last[3] == SEG_VA:                                      # the amps build's segment: grow it
-        head, length = last[0], last[2]
-        pad = -length % 16
-    elif len(segs) == 4 and not any(SEG_VA <= s[3] < SEG_VA + 0x100000 for s in segs):
-        head, length, pad = len(old), 0, 0                     # a NAM-only build: a segment of our own
-        e0 += bytes(12)
-        assert struct.unpack_from('<I', old, 16)[0] == 4
-        struct.pack_into('<I', e0, 16, 5)
-    else:
-        raise SystemExit('hxfx_snap6: unexpected segments in Entry 0')
-    base = SEG_VA + length + pad
     code, sym = code_at(base)
-    e0 += bytes(pad) + code
-    struct.pack_into('<I', e0, 4, len(e0))
-    struct.pack_into('<3I', e0, head, length + pad + len(code), SEG_VA, len(e0))
+    close_segment(e0, head, room, code)
 
     edits = [(a, bytes.fromhex(was), _branch(a, sym[n], False)) for a, was, n in JUMPS]
     edits += [(a, _branch(a, was, True), _branch(a, sym[n], True)) for a, was, n in CALLS]

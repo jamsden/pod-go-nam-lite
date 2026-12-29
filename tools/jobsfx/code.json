@@ -1,0 +1,14 @@
+{
+ "base": 687865856,
+ "symbols": {
+  "N_NOJOB": 144,
+  "N_NOMEM": 148,
+  "mem0_r4": 76,
+  "mem_r5": 40,
+  "take_hook": 0
+ },
+ "relocations": [
+  124,
+  132
+ ]
+}

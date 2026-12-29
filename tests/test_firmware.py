@@ -42,8 +42,7 @@ def test_build(tmp_path, env):
 
 # The HX Effects with its feature tag (tools/hxfx_tag.py; --tag still accepted), and with the Helix amps, preamps and classic cabs
 # (--amps, tools/hx_effects_amps.py, from the user's own HX Stomp 3.80.0 file). Both must be the very bytes pinned in
-# builds.json (variant tag2): the amps build is the image tested on the owner's HX Effects but for its tag.
-# --snapshots6 (tools/hxfx_snap6.py) on either: with the amps, the very file installed on the owner's HX Effects.
+# builds.json (variant tag2). --snapshots6 (tools/hxfx_snap6.py) on either; the message jobs (tools/hxfx_jobs.py) on all.
 @pytest.mark.parametrize("six", [False, True], ids=["four", "six"])
 @pytest.mark.parametrize("opt,feats", [(["--tag"], ["nam"]), (["--amps"], ["nam", "amps", "preamps", "cabs"])], ids=["nam", "amps"])
 def test_build_hxfx_tagged(tmp_path, opt, feats, six):

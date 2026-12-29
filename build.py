@@ -27,7 +27,8 @@ Steps:
   5. tools/hxf.py pack: the .hxf
 
 HX Effects builds always carry a feature tag, so HX-Companion knows what is installed (tools/hxfx_tag.py; NAM alone:
-d972f01; --tag, which used to ask for it, is still accepted). Options:
+d972f01; --tag, which used to ask for it, is still accepted), and mend a fault in the stock firmware's USB messages
+(tools/hxfx_jobs.py). Options:
   --amps F  Helix amps, preamps and the 41 classic cabs as well, tag d972f0f (tools/hx_effects_amps.py); F is
             Line 6's own HX Stomp 3.80.0 file, where the amps' menus and tables come from
   --snapshots6   six snapshots: hold MODE in Snapshot mode (tools/hxfx_snap6.py); alone or with --amps.
@@ -138,6 +139,8 @@ def main():
         if snap6:
             run(py, "tools/hxfx_snap6.py", image, tagged)
             os.replace(tagged, image)
+        run(py, "tools/hxfx_jobs.py", image, tagged)     # last: a fault in the stock firmware's USB messages, mended
+        os.replace(tagged, image)
     report = run(py, "tools/l6ia_verify.py", image)
     if "ALL OK" not in report:
         sys.exit("build.py: the image failed its checksum check")
