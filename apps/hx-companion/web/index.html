@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HX-Companion</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="neon.css">
+<link rel="stylesheet" href="app-after.css">
+<link rel="stylesheet" href="layout.css">
+<link rel="stylesheet" href="theme-studio.css">
+<link rel="stylesheet" href="uiv2.css">
+<link rel="stylesheet" href="panels.css">
+<link rel="stylesheet" href="art.css">
+</head>
+<body>
+<header class="bar">
+  <!-- first line: the app and the device -->
+  <div class="barrow">
+    <div class="brand"><span class="logo"></span><b>HX</b>-Companion<span id="pilotMark" class="pilotmark" title="The development copy: it has its own data and runs beside the release" hidden>Test Pilot</span></div>
+    <div class="actions">
+      <span id="devPill" class="devpill" hidden title=""><span class="ldot"></span><b id="devName"></b><span id="devSub"></span><span id="devTag" class="tagv" hidden></span></span>
+      <button class="ghost live-btn conn" id="btnConnect" title="Connect a device by USB (quit POD Go Edit / HX Edit first)">Connect</button>
+      <button class="ghost" id="btnDemo" title="Try the app with a pretend pedal: nothing needs to be plugged in">Demo</button>
+      <button class="ghost" id="btnHelix" title="Open a preset from a connected device (read only: nothing is written to it)">Read from device</button>
+    </div>
+    <span class="grow"></span>
+    <div class="actions">
+      <button class="ghost" id="btnUpdate" title="A newer HX-Companion is out" hidden>Update</button>
+      <select id="theme" class="theme" title="Colour scheme" aria-label="Colour scheme">
+      <option value="v2">Dark</option><option value="studio">Studio (dark)</option><option value="neon">Neon</option><option value="contrast">High contrast</option>
+      <option value="light">Light</option><option value="cb">Colour-blind safe</option>
+    </select>
+      <button class="ghost" id="btnHelp" title="How to use the Companion">Guide</button>
+      <button class="ghost" id="btnSettings" title="Settings">Settings</button>
+    </div>
+  </div>
+  <!-- second line: the open preset. What comes and goes sits where it can't push the rest: the Edited mark inside the
+       name box, the undo-send buttons at the left end of a group that is held to the right -->
+  <div class="barrow">
+    <div class="file">
+      <span class="namebox"><input id="presetName" type="text" maxlength="16" spellcheck="false" placeholder="Preset name" aria-label="Preset name"><span id="dirty" class="dirty" hidden>edited</span></span>
+      <span id="fileName" class="mono muted"></span>
+      <span class="undos"><button class="ghost" id="btnUndo" disabled><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6 2.5 2.5 6 6 9.5M3 6h6.5a4 4 0 0 1 0 8H6"/></svg></button><button class="ghost" id="btnRedo" disabled><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M10 2.5 13.5 6 10 9.5M13 6H6.5a4 4 0 0 0 0 8H10"/></svg></button></span>
+    </div>
+    <div class="actions">
+    <span class="grp">
+      <button class="ghost" id="btnOpen">Open…</button>
+      <button class="ghost" id="btnSave">Save</button>
+      <button class="ghost" id="btnSaveAs">Save as…</button>
+      <span class="menu">
+        <button class="ghost" id="btnTemplates" aria-haspopup="true">Templates ▾</button>
+        <span class="pop" id="tplMenu" hidden></span>
+      </span>
+    </span>
+    </div>
+    <div class="v2tabs pagetabs" id="pageTabs" role="tablist" aria-label="Page" hidden><button type="button" id="pageEdit" role="tab" aria-selected="true">Edit</button><button type="button" id="pageLevels" role="tab" aria-selected="false" title="The Output level of each snapshot, as a small mixer">Levels</button></div>
+    <div class="actions"><button type="button" class="ghost" id="btnVu" hidden title="The level coming out of the HX Effects, as two VU meters in a window of their own">VU meters</button></div>
+    <span class="grow"></span>
+    <div class="actions">
+      <button class="ghost hxonly" id="btnHelixUndo" hidden>Undo send</button>
+      <button class="ghost hxonly" id="btnHelixUndoSave" hidden>Undo save</button>
+      <button class="ghost hxonly" id="btnHelixSend" title="Send this preset to the device's edit buffer (not saved: save on the device to keep it)">Send to device</button>
+      <button class="ghost hxonly" id="btnHelixSave" title="Save this preset into a preset slot on the device">Save to device…</button>
+      <button class="live-btn primary" id="btnSaveUnit" hidden>Save to device…</button>
+    </div>
+  </div>
+</header>
+
+<dialog id="t3kHome" class="settings t3k t3khome" aria-label="TONE3000">
+  <form method="dialog">
+    <!-- before sign-in: the full TONE3000 logo, what it's for, Continue -->
+    <div id="t3kWelcome" hidden>
+      <img class="t3klogo big" src="t3k/tone3000-logo.svg" alt="TONE3000">
+      <h2>Find NAM captures on TONE3000</h2>
+      <p>TONE3000 is a free library of Neural Amp Modeler captures of real amps and pedals, shared by players. Sign in with
+        your TONE3000 account, pick a tone, and the Companion puts its A2 Lite capture straight into a free IR slot on your <span class="unitname">POD Go</span>.</p>
+      <p class="small">Signing in and picking happen on TONE3000's own pages. The Companion never sees your password.</p>
+      <div class="setfoot"><span class="grow"></span>
+        <button class="ghost" value="close">Not now</button>
+        <button type="button" id="t3kContinue">Continue</button>
+      </div>
+    </div>
+    <!-- after sign-in: the user's lists -->
+    <div id="t3kLists" hidden>
+      <div class="t3kbar">
+        <img class="t3klogo" src="t3k/tone3000-logo.svg" alt="TONE3000">
+        <span class="grow"></span>
+        <span class="t3kme"><img id="t3kMeAvatar" alt="" hidden><span>Logged in as <b id="t3kMeName"></b></span></span>
+      </div>
+      <div class="t3ktabs" role="tablist">
+        <button type="button" class="t3kbrowse" id="t3kBrowse" title="The whole TONE3000 library: opens TONE3000's own picker"><img src="t3k/t3k-mark.svg" alt="">Browse</button>
+        <button type="button" role="tab" data-kind="favorited">Favorites</button>
+        <button type="button" role="tab" data-kind="created">Created</button>
+        <button type="button" role="tab" data-kind="downloaded">Downloaded</button>
+      </div>
+      <div id="t3kGrid" class="t3kgrid"></div>
+      <p class="small" id="t3kListNote" role="status"></p>
+      <div class="setfoot">
+        <a href="#" class="t3kpowered" data-t3k-home>Powered by TONE3000</a>
+        <span class="grow"></span>
+        <button type="button" class="ghost" id="t3kMore" hidden>More</button>
+        <button class="ghost" value="close">Close</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="t3kPick" class="settings t3k" aria-labelledby="t3kTitle">
+  <form method="dialog">
+    <div class="t3khead">
+      <img id="t3kAvatar" alt="" hidden>
+      <div>
+        <h2 id="t3kTitle">TONE3000</h2>
+        <p class="small" id="t3kBy"></p>
+      </div>
+    </div>
+    <p class="small" id="t3kMeta"></p>
+    <img id="t3kImg" class="t3kimg" alt="" hidden>
+    <p class="small t3kdesc" id="t3kDesc" hidden></p>
+    <div id="t3kModels" class="t3kmodels"></div>
+    <p class="small" id="t3kNote"></p>
+    <div class="setfoot">
+      <a href="#" id="t3kPowered" class="t3kpowered" data-t3k-home>Powered by TONE3000</a>
+      <span class="grow"></span>
+      <button type="button" class="ghost" id="t3kAgain">Back to my tones</button>
+      <button type="button" id="t3kAdd">Add to device</button>
+      <button class="ghost" value="close">Close</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="guide" class="settings guide" aria-labelledby="guideTitle">
+  <form method="dialog">
+    <div class="guidehead"><h2 id="guideTitle">HX-Companion guide</h2><span class="grow"></span><button class="ghost" value="close">Close</button></div>
+    <nav class="guidenav">
+      <a href="#g-start">Getting started</a><a href="#g-fw">Firmware</a><a href="#g-snaps">Snapshots</a><a href="#g-chain">Signal chain</a>
+      <a href="#g-block">Block settings</a><a href="#g-fs">Footswitches</a><a href="#g-morf">MORF-X pad</a><a href="#g-nam">NAM captures</a>
+      <a href="#g-save">Saving</a><a href="#g-help">If something goes wrong</a>
+    </nav>
+    <div class="guidebody">
+      <section id="g-start"><h3>Getting started</h3>
+        <ul>
+          <li>The Companion edits presets for POD Go, Helix Floor and HX Effects devices, on the device or as files.</li>
+          <li>It reads block names and settings from <b>POD Go Edit</b> or <b>HX Edit</b>, so install the one for your device first (it doesn't need to be open).</li>
+          <li><b>Close POD Go Edit</b> (or HX Edit) before you click <b>Connect</b>: only one app can talk to the device at a time.</li>
+          <li>Connected, every change plays on the device straight away. Nothing is stored on it until you use <b>Save to device…</b></li>
+          <li>No pedal to hand? <b>Demo</b> gives you a pretend one to try everything on. It makes no sound, and nothing in it is kept.</li>
+          <li>Not connected, open a <code>.podgopreset</code> file or start from <b>Templates</b>, and save it as a file.</li>
+          <li><b>Settings</b> &gt; <b>Updates</b> tells you when there is a newer version, and opens its download page.</li>
+        </ul></section>
+      <section id="g-fw"><h3>Firmware</h3>
+        <p class="hxtext">On an HX Effects, the <b>NAM block</b>, amps, preamps and cabs need the project's HX Effects firmware. Everything else works on the standard firmware. A Helix needs no special firmware.</p>
+        <p class="hxtext">On an HX Effects, paths A and B share nine positions: a position holds a block on A or on B, not both. Its input is fixed.</p>
+        <div class="podonly">
+        <p>Some features need modified POD Go firmware, made on the project's POD Go page:</p>
+        <ul>
+          <li><b>NAM block</b> (NAM A2 Lite captures): the NAM firmware. On stock firmware the block plays Line 6 Elektrik.</li>
+          <li><b>Snapshots 5 and 6</b>: the six-snapshot firmware. Stock firmware only plays snapshots 1 to 4.</li>
+          <li><b>Hybrid footswitches</b> (stomps and snapshots on one page; hold MODE in stomp mode): the mod firmware.</li>
+        </ul>
+        <p>Everything else works on stock POD Go firmware 2.50. <a href="#" class="fwlink" data-fw>Get or build the firmware</a></p></div></section>
+      <section id="g-snaps"><h3>Snapshots</h3>
+        <ul>
+          <li><b>S1, S2, S3…</b>: click one to switch to it. Right-click it (or click the name above) to rename it or pick its color on the device.</li>
+          <li><b>DSP</b>: <b>In the flow</b> shows one small figure at the signal flow. <b>By block</b> shows what each block uses and how much is free; click a part to go to that block.</li>
+          <li class="podonly"><b>Levels</b> (POD Go, at the top of the window) is a small mixer: a fader for each snapshot's Output level and one for the whole preset, which moves them all and keeps their differences. Drag (Shift for fine steps), scroll, or type a number; double-click goes to 0 dB. The levels are saved in the preset.</li>
+          <li class="podonly meteronly"><b>Meters</b> on the Levels page need POD Go firmware built with VU meters. They show the pedal's own output while you play; the volume knob makes no difference to them. <b>VU meters</b> opens two needles in their own window, with <b>Bars</b> if you prefer, and <b>Dock</b> puts them back; <b>0 VU</b> sets the level that reads 0.</li>
+          <li class="podonly meteronly"><b>Match levels</b> (same page, same firmware) measures each ticked snapshot: the app plays a short riff into the pedal over USB, or you play. Small marks show where each fader would go, and <b>Match</b> moves them there. Undo takes it back, and nothing is kept until you save. <b>Keep as reference</b> remembers a level so you can match other presets to it. Your speakers will play the riff.</li>
+          <li><b>Knobs or sliders</b>: Settings &gt; Controls swaps a block's sliders for knobs you turn by dragging up or down.</li>
+          <li><b>Compressors</b> have a face of their own: drag the dials up or down (Shift for fine steps, double-click to go back to the start), or drag the curve and the bands.<span class="meteronly"> On a POD Go with firmware built with VU meters, a needle shows the pedal's real gain reduction.</span> The curve is worked out from the settings, not measured. <b>Show sliders</b> gives the plain list.</li>
+          <li><b>Cabs</b> show the speaker from the front and cut through from the side, with the distance in inches. Drag the ball for the mic's position between the center and the edge, or drag the mic itself for its distance too; the mic and its angle are picked below. The older cabs have no position or angle, so they show the side view only. A <b>dual</b> cab is one block with two cabs: <b>Cab 1</b> and <b>Cab 2</b> above the picture pick the one you work on, and the other is drawn faded. The button next to them opens the cabs by category: one from the block's own category changes that cab only, one from another changes the whole block.</li>
+          <li><b>Other effects</b> are drawn as kit: drives as a pedal (press its switch to turn it on or off), modulation as a moving wave, reverbs as their tail, gates as a line to drag, wahs as a treadle. A knob with no unit is drawn as a guide, not to scale.</li>
+          <li><b>Delays</b> show the kind of machine they are and a time line of their repeats, left side above the line and right side below. Drag a repeat sideways for its time and up or down for the mix; drag <b>FB</b> up or down for the feedback; on a multitap or Harmony Delay, drag each tap. With Tempo Sync on, repeats land on notes at the snapshot's tempo (the pedal can also be set to use one tempo for everything). It is worked out from the settings, not measured. A few unusual delays (Multi-Head, Glitch, Euclidean and others) keep the plain list.</li>
+          <li class="podonly"><b>POD Go Edit files</b>: Open takes <b>.pgp</b> presets, and Save as… can write one (pick POD Go Edit preset as the format). Anything that can't be carried over is named when it opens or saves. An IR block needs the same IR on your pedal.</li>
+          <li class="podonly"><b>Back up the whole pedal…</b> (Presets tab, POD Go) reads your 128 presets, IRs, captures and the Global EQ into one dated file. It changes nothing on the pedal. <b>Settings &gt; Backups</b> opens the folder. Presets are read as they were last saved; one that another editor put on the pedal is opened there for a moment to read it.</li>
+          <li class="hxtext"><b>Back up</b> (Presets tab) reads presets into one dated file (<b>Settings &gt; Backups</b> opens the folder) and changes nothing on the pedal: all 128 with the names of your IRs on the HX Effects, or the set list on show and the Global EQ on a Helix.</li>
+          <li><b>Drag and drop</b>: in the Presets tab, drag a preset to a free slot to move it, or onto another preset to swap them (hold Option on a Mac, Ctrl on Windows, to copy it instead). What was in the slots is backed up first.<span> In <b>IRs…</b> (POD Go and HX Effects), drag an IR or capture to move or swap it, and drop .wav or .nam files on the slot you want: a .nam is converted for you. If that slot is taken, the file goes in the next free one.</span> Drop a preset file anywhere on the window to open it.</li>
+          <li><b>Put presets back…</b> (Presets tab): pick up to 16 presets from a backup. Each goes to its own slot, after what's there is backed up, and is checked before and after it's saved.</li>
+          <li class="podonly"><b>A setting on a footswitch</b> (POD Go): point at a setting and click <b>FS</b>, choose the switch and its two values. Click the switch's name there to change it or take it off. FS7 and FS8 are the switches you can plug in at the back. In a preset with snapshots 5 and 6, knobs only.</li>
+          <li class="hxtext"><b>Global EQ</b> (Helix, when connected) is the Helix's own EQ and changes every preset. Choose whether it works on the 1/4" outputs, the XLR outputs or both. Changes play and are kept on the Helix straight away; <b>Put back</b> returns it to how it was when you connected. It opens in its own window; <b>Dock</b> puts it in the main one.</li>
+          <li class="podonly"><b>Global EQ</b> (POD Go, when connected) is the pedal's own EQ and changes every preset. Changes play and are kept on the pedal straight away; <b>Put back</b> returns it to how it was when you connected. It opens in its own window; <b>Dock</b> puts it in the main one.</li>
+          <li><b>On/off grid</b> (next to Signal chain) shows every block's on/off in every snapshot at once; click a cell to flip it.</li>
+          <li class="podonly"><b>+ Add 5 and 6</b> adds two more snapshots (copies of snapshot 4) for the six-snapshot firmware.</li>
+        </ul></section>
+      <section id="g-chain"><h3>Signal chain</h3>
+        <ul>
+          <li><b>Click</b> a block to edit it. <b>Double-click</b>, or click its dot, to turn it on or off in this snapshot.</li>
+          <li><b>Drag</b> a block to move it: the others slide aside to show where it will land. Or select it and press Alt (Option on a Mac) with the left or right arrow.</li>
+          <li class="podonly">On the POD Go, the blocks that are normally fixed (amp, cab, preset EQ, FX loop, wah and volume) can be removed too, to make room for other effects. Add them back the same way: one amp, one cab or IR, one preset EQ and one FX loop, plus up to 7 other effects.</li>
+          <li><b>+ Add</b> on an empty slot opens the model list. Greyed models would go over the device's DSP or block limits.</li>
+          <li>A block's card shows the real amp or pedal its model is based on, from Line 6's own lists. You can search by that too: try <b>Klon</b> or <b>JCM800</b>. Those names belong to their owners, who aren't connected with this app.</li>
+          <li>The bar above the chain shows roughly how much of the DSP the preset uses.</li>
+        </ul></section>
+      <section id="g-block"><h3>Block settings</h3>
+        <ul>
+          <li>Drag a knob up or down, or use the arrow keys (Shift for fine steps). Double-click it to type a value: the box shows the range and the default.</li>
+          <li><b>SNAP</b> on a knob gives it its own value in each snapshot. <b>SNAP all</b> does it for every knob in the block (and <b>SNAP none</b> undoes it). A preset can hold 64 of these; the count is shown next to the button.</li>
+          <li>A knob on <b>EXP 1</b> or <b>EXP 2</b> has <b>Heel</b> and <b>Toe</b> dials: where the pedal takes it at each end. Set Heel above Toe to sweep it backwards.</li>
+          <li><b>Several at once</b>: pop out as many effects as you like, like pedals on a board. Each window stays with its effect, follows it when the block moves and rests in a preset without it.</li>
+          <li><b>EQs</b> open as faders or a curve. Drag a fader or a dot, scroll over a dot for Q, or type a value. <b>Pop out</b> puts the EQ in its own window. The curve is approximate.</li>
+          <li><b>Save EQ…</b> keeps an EQ on this computer under a name. <b>Saved EQs…</b> loads it into any block with the same kind of EQ.</li>
+          <li><b>Undo and redo</b> are the arrows beside the preset name (⌘Z and ⇧⌘Z, or Ctrl+Z and Ctrl+Y). They cover changes to the open preset, not what you have saved, renamed or deleted on the device.</li>
+          <li class="podonly">POD Go: click <b>IN</b> for the input source and noise gate, <b>OUT</b> for the level and pan.</li>
+          <li><b>Footswitch</b> puts the block on a switch; <b>Label</b> names the switch on the unit.</li>
+          <li><b>Change model…</b> swaps the block, <b>Remove</b> empties the slot.</li>
+        </ul></section>
+      <section id="g-fs"><h3>Footswitches</h3>
+        <ul>
+          <li class="podonly">Laid out as on the POD Go. Click a block on a switch to edit it, and type in the name box to rename the switch.</li>
+          <li class="podonly"><b>Stomp</b> / <b>Hybrid</b> switch views. In Hybrid, each of ▲ C D ▼ A B can be a stomp or a snapshot.</li>
+          <li><b>Resize the panels</b>: drag the lines between them, or between the footswitches and the pad. Double-click a line to put it back.</li>
+          <li><b>Expand</b> shows the switches bigger over the editor; <b>Collapse</b>, Esc or a click outside puts them back.</li>
+          <li class="podonly">LED colours come from the block type: the POD Go sets them itself.</li>
+        </ul></section>
+      <section id="g-morf"><h3>MORF-X pad</h3>
+        <ul>
+          <li>Drag the puck to blend five tones of the selected block (the corners and the centre).</li>
+          <li>Each block remembers where you left its puck; a block you haven't used starts in the centre.</li>
+          <li>Changes go to every snapshot, except knobs with SNAP lit, which change in this snapshot only. Use <b>SNAP all</b> first to keep a blend per snapshot.</li>
+          <li><b>MORF-X ▾</b> on the block card saves the knobs as they are now to one of the pad's five points, or opens your favourites.</li>
+          <li><b>Pop out</b> puts the pad in a window of its own. <b>Always on top</b> keeps it in front of your other windows.</li>
+        </ul></section>
+      <section id="g-nam"><h3>NAM captures</h3>
+        <ul>
+          <li>On the NAM block, <b>Model</b> picks which IR slot's capture plays.</li>
+          <li><b>Add captures (.nam)…</b> converts NAM A2 files and puts each in the next free IR slot on the connected unit.</li>
+          <li><b>From TONE3000…</b> signs you in to TONE3000 (your own account) to add captures from your Favorites, your own, your Downloads, or the whole library (<b>Browse</b>). The creator and licence are kept for each slot. Powered by TONE3000.</li>
+        </ul></section>
+      <section id="g-save"><h3>Saving</h3>
+        <ul>
+          <li><b>Save to device…</b> stores the preset in a slot on the unit (it asks first, and checks by reading it back).</li>
+          <li><b>Save</b> / <b>Save as…</b> write a preset file: <code>.podgopreset</code> for a POD Go, <code>.hxpreset</code> for an HX Effects or a Helix.</li>
+          <li>The Presets panel (connected) can load, copy, paste, swap and rename the unit's presets.</li>
+        </ul></section>
+      <section id="g-help"><h3>If something goes wrong</h3>
+        <ul>
+          <li><b>Won't connect:</b> close POD Go Edit and HX Edit, unplug and replug the USB cable, then Connect again.</li>
+          <li><b>Disconnected:</b> your edits stay in the app. Connect again, and check before saving.</li>
+          <li><b>"Didn't take that change":</b> the device refused a value; the connection stays up.</li>
+          <li><b>Blocks show by number:</b> POD Go Edit (HX Edit for an HX Effects or a Helix) isn't installed where the app looks for it.</li>
+        </ul></section>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="settings" class="settings" aria-labelledby="setTitle">
+  <form method="dialog">
+    <h2 id="setTitle">Settings</h2>
+    <section>
+      <h3>Text size</h3>
+      <p class="small">Makes everything in the window bigger or smaller. Long presets scroll.</p>
+      <div class="setrow">
+        <select id="uiScale">
+          <option value="0.9">Small</option>
+          <option value="1">Medium</option>
+          <option value="1.1">Large</option>
+          <option value="1.2">Larger</option>
+          <option value="1.3">Largest</option>
+        </select>
+        <span class="small" id="uiScaleNote"></span>
+      </div>
+    </section>
+    <section>
+      <h3>Controls</h3>
+      <p class="small">How a block's settings look. Both work the same: Shift for fine steps, double-click to type a value.</p>
+      <div class="setrow">
+        <select id="ctlLook" aria-label="Controls">
+          <option value="sliders">Sliders</option>
+          <option value="knobs">Knobs</option>
+        </select>
+      </div>
+    </section>
+    <section>
+      <h3>Panels</h3>
+      <p class="small">Drag the lines between the panels to resize them. Double-click a line to put that one back.</p>
+      <div class="setrow"><button type="button" class="ghost" id="panesBack">Put all the panels back</button></div>
+    </section>
+    <section id="bakSec">
+      <h3>Backups</h3>
+      <p class="small">Before each save to the pedal, the app keeps a copy of the preset it replaces. The newest 200 stay; older ones go to the
+        bin. Backups you make of a whole pedal are never removed. To use one, click <b>Open…</b> at the top.</p>
+      <p class="small mono" id="bakPlace"></p>
+      <div class="setrow"><button type="button" class="ghost" id="bakOpen">Open the backups folder</button></div>
+    </section>
+    <section id="updSec">
+      <h3>Updates</h3>
+      <p class="small" id="updState" role="status"></p>
+      <div class="setrow">
+        <button type="button" class="primary" id="updGet" hidden>Get the update…</button>
+        <button type="button" class="ghost" id="updCheck">Check for updates</button>
+      </div>
+      <label class="updauto"><input type="checkbox" id="updAuto"> Check once a day when the app opens</label>
+      <p class="small">It asks GitHub for the newest version and sends nothing about you or your presets. Nothing installs by itself.</p>
+    </section>
+    <section>
+      <h3>TONE3000</h3>
+      <p class="small">"From TONE3000…" on the NAM block signs you in with your own TONE3000 account and adds the capture
+        you pick to the POD Go. Sign out here to forget that sign-in on this Mac.</p>
+      <p class="small" id="t3kDevNote">Development copy: with no app ID built in, paste the app's <b>publishable client ID</b>
+        (stored encrypted with your keychain, never shown again). Never the secret key (it starts <code>t3k_cs_</code>).</p>
+      <div id="t3kDev">
+        <label for="t3kKey">TONE3000 key <span class="small">(development copy only)</span></label>
+        <div class="setrow">
+          <input type="password" id="t3kKey" autocomplete="off" spellcheck="false" placeholder="Publishable client ID">
+          <button type="button" id="t3kSave">Save key</button>
+          <button type="button" class="ghost" id="t3kClear">Remove</button>
+        </div>
+      </div>
+      <p class="small" id="t3kState" role="status"></p>
+      <div class="setrow"><button type="button" class="ghost" id="t3kSignOut">Sign out of TONE3000</button></div>
+    </section>
+    <div class="setfoot"><button class="ghost" value="close">Close</button></div>
+  </form>
+</dialog>
+
+<div class="cols">
+  <aside class="left">
+    <div class="v2tabs" role="tablist"><button type="button" id="v2tabModels" role="tab" aria-selected="true">Models</button><button type="button" id="v2tabPresets" role="tab" aria-selected="false">Presets</button></div>
+    <div class="v2pane" id="v2models"></div>
+    <div class="v2pane" id="v2presets" hidden>
+    <div id="library" class="library" hidden></div>
+    <div id="libIdle" class="libidle">
+      <div class="eyebrow">Presets</div>
+      <p class="hint">Connect a device to see its presets here, to load, copy, paste, swap and rename them.</p>
+      <div class="row"><button class="ghost small" id="btnOpen3">Open file…</button><button class="ghost small" id="btnTpl3">Templates</button></div>
+    </div>
+    </div>
+  </aside>
+
+  <main>
+    <section id="empty" class="empty start">
+      <!-- 2026-12-20: the app opens on the main view, empty until a device is connected or a file opened -->
+      <div class="startcard startmain">
+        <div class="eyebrow">Not connected</div>
+        <h2>Connect your unit</h2>
+        <p class="hint">Plug in your POD Go, HX Effects or Helix by USB (quit POD Go Edit or HX Edit first) and press Connect.
+          Its preset opens here, and its presets are listed under Presets on the left.</p>
+        <div class="row"><button class="primary" id="btnConnect2">Connect</button><button class="ghost" id="btnDemo2">Try a demo…</button><button class="ghost" id="btnOpen2">Open a preset file…</button></div>
+        <p class="hint demohint">No pedal to hand? The demo gives you a pretend POD Go, HX Effects, Helix or HX Stomp to try everything on. It makes no sound.</p>
+        <p id="line6Note" class="note" hidden></p>
+        <button id="btnTpl2" hidden></button>
+        <p id="fwNote" hidden><a href="#" id="fwNoteLink"></a></p>
+      </div>
+    </section>
+
+    <section id="editor" hidden>
+      <div class="v2card">
+        <div class="v2snapbar">
+          <div class="sectionhead"><div class="eyebrow">Snapshot</div><button type="button" class="snapname" id="snapName" title="Rename this snapshot or pick its color" hidden></button><span id="snapNote" class="snaptools"></span></div>
+          <span class="dspswitch" id="dspSwitch" role="group" aria-label="Show the DSP" hidden><span class="eyebrow">DSP</span><button type="button" id="dspBlocks" title="A bar for each DSP, cut up by block">By block</button><button type="button" id="dspFlow" title="A small figure at the signal flow">In the flow</button></span>
+        </div>
+        <div id="snaps" class="snaps" role="tablist" aria-label="Snapshots"></div>
+        <div id="dspRows" class="dsprows" hidden></div>
+      </div>
+
+      <div class="v2card">
+        <div class="sectionhead">
+          <div class="eyebrow">Signal flow</div>
+          <button type="button" class="ghost small gridbtn" id="btnOnOff" title="Which blocks are on in each snapshot, all at once (click a cell to flip it)">On/off grid</button>
+          <button type="button" class="ghost small gridbtn" id="btnGeq" hidden title="The POD Go's own EQ: it changes the sound of every preset">Global EQ</button>
+          <span id="dspHead" class="dsphead" hidden></span>
+        </div>
+        <div id="chain" class="chain" title="Drag a block to move it · + adds one · the dot turns a block on or off in this snapshot"></div>
+        <div id="onoff" class="onoff" hidden></div>
+      </div>
+
+      <div id="levelsPage" class="levelspage" hidden>
+        <div class="v2card mixcard">
+          <div class="sectionhead"><div class="eyebrow">Output levels</div><span class="hint">In dB, one for each snapshot. Saved in the preset</span></div>
+          <p class="hint mxwhy" id="mxWhy" role="status" hidden></p>
+          <div class="mixer" id="mixer" role="group" aria-label="Output level of each snapshot"></div>
+        </div>
+        <div class="v2card levelcard" id="levelCard" hidden>
+          <div class="sectionhead"><div class="eyebrow">Playing now</div><button type="button" class="ghost small gridbtn" id="lvReset" title="Start the average and the highest again">Start again</button><button type="button" class="ghost small" id="lvPop" title="Open the VU meters in a window of their own that you can resize and place anywhere">VU meters</button>
+            <span class="lvtools" id="lvTools" hidden><span class="lvseg" role="group" aria-label="Meter style"><button type="button" class="ghost small" id="lvBars">Bars</button><button type="button" class="ghost small" id="lvVu">VU</button></span>
+              <label id="lvRefBox" title="The level in dB that reads 0 on the VU meters. Lower it if the needles hardly move">0 VU <select id="lvRef"></select></label>
+              <button type="button" class="ghost small" id="lvFront" title="Keep this window in front of your other windows">Always on top</button></span></div>
+          <div class="lvvu" id="lvVuBox" aria-hidden="true" hidden></div>
+          <div class="lvrow">
+            <div class="lvbars" aria-hidden="true"><span>L</span><i><b id="lvBar0"></b></i><span>R</span><i><b id="lvBar1"></b></i></div>
+            <dl class="lvnums">
+              <div title="The latest value, in dB"><dt>Now</dt><dd id="lvNow">—</dd></div>
+              <div title="The average while you play, in dB, leaving out the gaps. It starts again when the preset or snapshot changes"><dt>Average</dt><dd id="lvAvg">—</dd></div>
+              <div title="The highest value since you started, in dB"><dt>Highest</dt><dd id="lvTop">—</dd></div>
+            </dl>
+          </div>
+          <p class="hint" id="lvNote" role="status"></p>
+        </div>
+        <div class="v2card matchcard" id="mtBox" hidden>
+          <div class="sectionhead"><div class="eyebrow">Match levels</div></div>
+          <div class="mtbar"><label>Sound <select id="mtHow"><option value="riff">A test riff over USB</option><option value="hand">I'll play</option></select></label>
+            <button type="button" class="ghost small" id="mtGo">Measure</button><label>Match to <select id="mtTo"></select></label>
+            <button type="button" class="primary small" id="mtApply" title="Move the faders to the small marks">Match</button>
+            <button type="button" class="ghost small" id="mtRef" title="Remember how loud the snapshot you're on is, to match other presets to it">Keep as reference</button></div>
+          <p class="hint" id="mtNote" role="status"></p>
+        </div>
+      </div>
+
+      <section class="card editor" id="blockCard">
+        <div class="cardhead">
+          <div>
+            <div class="eyebrow" id="blkCat"></div>
+            <h2 id="blkName"></h2>
+            <div class="basedon" id="blkBased" hidden></div>
+            <div class="blkt3k" id="blkT3k" hidden></div>
+            <div class="hint blkfw" id="blkFw" hidden></div>
+          </div>
+          <div id="blkCap" class="params blkcap" hidden></div>
+          <div class="headside">
+            <label class="switch"><input type="checkbox" id="blkOn"><span>On in <b id="blkSnapName"></b></span></label>
+            <div class="blkacts">
+              <button class="ghost small" id="btnModel">Change model…</button>
+              <button type="button" class="ghost small morfbtn" id="btnMorf" aria-haspopup="menu" aria-expanded="false" title="MORF-X: save these knobs to the pad, or load a favourite"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="1.2" y="1.2" width="13.6" height="13.6" rx="3"/><path d="M8 1.5V14.5M1.5 8H14.5"/><circle cx="10.6" cy="5.4" r="2.3"/></svg>MORF-X ▾</button>
+              <button class="ghost small danger" id="btnRemove">Remove</button>
+            </div>
+          </div>
+        </div>
+        <div class="fsrow" id="fsRow">
+          <label>Footswitch <select id="fsSel"></select></label>
+          <label class="fslabel" title="Applies to the whole switch; empty shows the block names">Label <input type="text" id="fsLabel" maxlength="16" spellcheck="false"></label>
+          <label class="fsmom" title="Applies to the whole switch"><input type="checkbox" id="fsMom"> Momentary</label>
+        </div>
+        <div id="params" class="params"></div>
+        <div class="eactions">
+          <p class="hint" id="paramNote"></p>
+        </div>
+      </section>
+      <section class="card editor" id="v2empty" hidden>
+        <div class="eyebrow" id="v2emptyWhere"></div>
+        <p class="hint">Empty position. Pick a model on the left to put it here.</p>
+        <p class="hint">Drag blocks to move them; drag one onto path B's row to start path B. Drag the split and merge dots along the line to move them, onto the input or output to give path B its own, and click one for its settings. Or click path B's box on the left to pick its input. Double-click a block to turn it on or off in this snapshot; the dot on a block does the same.</p>
+      </section>
+      <section class="card editor" id="ioCard" hidden>
+        <div class="cardhead"><div><div class="eyebrow" id="ioCat"></div><h2 id="ioName"></h2></div></div>
+        <div id="ioBody" class="iobody"></div>
+      </section>
+      <section class="card editor" id="routeCard" hidden>
+        <div class="cardhead"><div><div class="eyebrow" id="rtCat"></div><h2 id="rtName"></h2></div></div>
+        <div class="params" id="rtParams"></div>
+        <p class="hint" id="rtNote"></p>
+      </section>
+    </section>
+  </main>
+
+  <aside class="right" id="rightRail" hidden>
+    <section id="fsCard">
+      <div class="sectionhead">
+        <div class="eyebrow">Footswitches</div>
+        <button type="button" class="ghost small fsexpand" id="fsExpand" title="Show the footswitches bigger">Expand</button>
+        <span class="fsview" role="group" aria-label="Footswitch view"><button type="button" id="fsViewStomp" class="on">Stomp</button><button type="button" id="fsViewHybrid" title="Hybrid mode, on the mod firmware: hold MODE in stomp mode. ▼ A B select snapshots 1–3.">Hybrid</button></span>
+      </div>
+      <span class="hint" id="fsHint"></span>
+      <div id="switches" class="switches"></div>
+    </section>
+
+    <section class="card morf" id="morfCard">
+      <div class="cardhead">
+        <div>
+          <div class="eyebrow morfx">MORF-X</div>
+          <h2 id="morfTitle">Tone pad</h2>
+        </div>
+        <span class="padbtns"><button type="button" class="ghost small" id="padTop" aria-pressed="true" title="Keep the pad window in front of your other windows" hidden>Always on top</button>
+        <button type="button" class="ghost small" id="padPop" title="Open the pad in a window of its own that you can resize and place anywhere">Pop out</button></span>
+      </div>
+      <div class="padwrap"><div class="padsq">
+        <canvas id="pad" width="300" height="300" aria-label="MORF-X pad"></canvas>
+        <span class="corner tl" id="cTL"></span><span class="corner tr" id="cTR"></span>
+        <span class="corner bl" id="cBL"></span><span class="corner br" id="cBR"></span>
+        <span class="centre" id="cC"></span>
+      </div></div>
+      <div class="morfacts">
+        <span class="fsview mxview" id="mxView" role="group" aria-label="Which tone set the pad plays" hidden><button type="button" id="mxMine" class="on" title="The points saved in this preset, with the originals at the rest">This preset</button><button type="button" id="mxOrig" title="The original five tones">Originals</button></span>
+        <button type="button" class="ghost small" id="mxRestore" title="Put back the original tone at one point or all five">Restore…</button>
+        <button type="button" class="ghost small" id="mxFavSave" title="Keep this block's five points as a favourite on this computer">★ Save as favourite…</button>
+      </div>
+      <p class="hint" id="morfNote"></p>
+    </section>
+  </aside>
+</div>
+
+<div class="ctxmenu" id="morfMenu" role="menu" aria-label="MORF-X" hidden>
+  <button type="button" role="menuitem" id="btnMorfSave" title="Keep the knobs as they are now on one of the MORF-X pad's five points (this preset only)">Save knobs to the pad…</button>
+  <button type="button" role="menuitem" id="btnMorfFav" title="MORF-X favourites for this model, saved on this computer">★ Favourites…</button>
+</div>
+
+<aside id="updNote" role="status" aria-live="polite" hidden>
+  <b id="updNoteH"></b><span id="updNoteT"></span>
+  <div class="row"><button type="button" class="primary" id="updNoteGet">Get the update…</button><button type="button" class="ghost" id="updNoteLater">Later</button></div>
+</aside>
+<footer class="status"><span id="status">Ready.</span><span class="fright mono muted"><span id="modelSrc"></span><span id="appVer"></span></span></footer>
+
+<dialog id="demoDlg" class="demodlg" aria-labelledby="demoTitle">
+  <h2 id="demoTitle">Try a demo</h2>
+  <p class="hint">Pick a pedal. The app then works as if it were plugged in, with that pedal's own limits. The demo makes no sound, and nothing in it is kept.</p>
+  <div id="demoList" class="demolist"></div>
+  <div class="row"><button class="ghost" id="demoClose">Cancel</button></div>
+</dialog>
+<script src="podgo-usb.js"></script>
+<script src="nam2ir.js"></script>
+<script src="codec.js"></script>
+<script src="preset.js"></script>
+<script src="blocks.js"></script>
+<script src="basedon.js"></script>
+<script src="eq.js"></script>
+<script src="history.js"></script>
+<script src="panels.js"></script>
+<script src="comp.js"></script>
+<script src="comppanel.js"></script>
+<script src="delay.js"></script>
+<script src="delaypanel.js"></script>
+<script src="cab.js"></script>
+<script src="cabpanel.js"></script>
+<script src="kit.js"></script>
+<script src="kitpanel.js"></script>
+<script src="art/letters.js"></script>
+<script src="art/shaders.js"></script>
+<script src="art/gear.js"></script>
+<script src="art/shapes.js"></script>
+<script src="art/designs.js"></script>
+<script src="art/pedalart.js"></script>
+<script src="art/cabs.js"></script>
+<script src="art/timebutton.js"></script>
+<script src="artpanel.js"></script>
+<script src="pgp.js"></script>
+<script src="knob3d.js"></script>
+<script src="app.js"></script>
+<script src="panes.js"></script>
+<script src="vu.js"></script>
+<script src="level.js"></script>
+<script src="match.js"></script>
+<script src="drop.js"></script>
+<script src="demo.js"></script>
+<script src="live.js"></script>
+<script src="hxread.js"></script>
+</body>
+</html>

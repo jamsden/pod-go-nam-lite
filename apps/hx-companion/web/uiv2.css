@@ -1,0 +1,388 @@
+/* UIv2.0 (2026-12-20): the "preset builder" look the owner picked (mockups/uiv2-mockup.html): near-black page,
+   rounded dark cards, one blue accent for the main action and the selection, category colours on the blocks,
+   models down the left, a line-and-node signal flow, snapshot pills with the DSP meter, settings below.
+   Our own styling, written from the owner's screenshots: no code or assets from that page.
+   Applies to html[data-theme="v2"] (the default in this copy). Loads last. */
+
+:root:root:root[data-theme="v2"] {
+  --night: #0b0c0f; --bg: #0e0f12; --panel: #15171b; --panel-hi: #1f2228; --card: #15171b; --sel: #16324d;
+  --ink: #e7e9ee; --muted: #8b919c; --rule: #262a31; --cyan: #2ea3ff; --accent: #2ea3ff; --pink: #ff5a5a;
+  --accent-ink: #ffffff; --ok: #3ccf6b; --bad: #ff5a5a; --lcd: #0b0c0f; --pad: #101216; --padgrid: #ffffff10; --padhalo: #9aa4b5;
+  --display: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, system-ui, sans-serif;
+  --body: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, system-ui, sans-serif;
+  --mono: "SF Mono", Menlo, Consolas, ui-monospace, monospace;
+  --r: 10px; --r-sm: 7px;
+}
+/* the UIv2 layout in every theme: each theme keeps its own colours (layout.css / theme files), these follow from them */
+html[data-theme] {
+  --line: color-mix(in srgb, var(--ink) 34%, var(--panel)); --line-dim: color-mix(in srgb, var(--ink) 18%, var(--panel));
+  --ink2: color-mix(in srgb, var(--ink) 80%, var(--panel)); --amber: #d98a1c; --warn: #e8c547;
+  --r: 10px; --r-sm: 7px;
+}
+html[data-theme="v2"], html[data-theme="studio"], html[data-theme="neon"], html[data-theme="contrast"] { --amber: #f2a33a; }
+html[data-theme="light"] { --amber: #a85d00; --warn: #c79a00; }
+html[data-theme="cb"] { --amber: #e69f00; }
+html[data-theme] body { background: var(--bg); color: var(--ink); font-family: var(--body); }
+
+/* ---------- top bar ---------- */
+html[data-theme] .bar { background: var(--panel); border-bottom: 1px solid var(--rule); padding: 9px 14px; gap: 12px; }
+html[data-theme] .bar::before, html[data-theme] .bar::after, html[data-theme] header::before, html[data-theme] header::after { display: none; }
+html[data-theme] .brand { font: 700 12px var(--body); letter-spacing: .14em; text-transform: uppercase; white-space: nowrap; }
+html[data-theme] .brand b { color: var(--accent); }
+html[data-theme] .logo { background: var(--accent); border-radius: 3px; }
+html[data-theme] .file input#presetName { font: 600 16px var(--body) !important; padding: 7px 12px; width: 200px; }
+html[data-theme] .devpill { display: inline-flex; align-items: center; gap: 8px; background: var(--panel-hi); border: 1px solid var(--rule);
+  border-radius: var(--r-sm); padding: 6px 10px; color: var(--muted); white-space: nowrap; font-size: 12.5px; }
+html[data-theme] .devpill[hidden] { display: none; }
+html[data-theme] .devpill b { color: var(--ink); font-weight: 600; }
+html[data-theme] .devpill .ldot { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
+html[data-theme] .devpill.live .ldot { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+html[data-theme] .devpill .tagv { font: 11px var(--mono); border: 1px solid var(--ok); color: var(--ok); border-radius: 5px; padding: 0 6px; }
+html[data-theme] .devpill .tagv[hidden] { display: none; }
+html[data-theme] .actions { gap: 6px; }
+html[data-theme] .actions .grp { display: inline-flex; border: 1px solid var(--rule); border-radius: var(--r-sm); overflow: visible; }
+html[data-theme] .actions .grp > button, html[data-theme] .actions .grp > .menu > button { border: 0 !important; border-right: 1px solid var(--rule) !important; border-radius: 0 !important; }
+html[data-theme] .actions .grp > :first-child, html[data-theme] .actions .grp > :first-child > button { border-radius: var(--r-sm) 0 0 var(--r-sm) !important; }
+html[data-theme] .actions .grp > :last-child, html[data-theme] .actions .grp > :last-child > button { border-right: 0 !important; border-radius: 0 var(--r-sm) var(--r-sm) 0 !important; }
+
+/* ---------- controls ---------- */
+html[data-theme] button { border-radius: var(--r-sm); font: 600 12.5px var(--body); background: var(--accent); border: 1px solid var(--accent); color: var(--accent-ink); box-shadow: none; }
+html[data-theme] button.ghost, html[data-theme] .actions button.ghost { background: var(--panel-hi); color: var(--ink); border-color: var(--rule); }
+html[data-theme] button.ghost:hover:not(:disabled) { background: var(--panel-hi); color: var(--ink); border-color: var(--line); }
+html[data-theme] button:hover:not(:disabled) { transform: none; filter: brightness(1.08); }
+html[data-theme] button.danger { background: var(--panel-hi); color: var(--bad); border-color: var(--rule); }
+html[data-theme] button.primary, html[data-theme] #btnSaveUnit, html[data-theme] #btnHelixSave { background: var(--accent) !important; border-color: var(--accent) !important; color: var(--accent-ink) !important; }
+html[data-theme] input[type=text], html[data-theme] input[type=search], html[data-theme] input[type=number],
+html[data-theme] input[type=password], html[data-theme] select, html[data-theme] textarea {
+  background: var(--panel-hi) !important; border: 1px solid var(--rule) !important; border-radius: var(--r-sm) !important; color: var(--ink); }
+html[data-theme] .eyebrow { font: 700 11px/1.2 var(--body); letter-spacing: .12em; color: var(--muted); text-transform: uppercase; }
+html[data-theme] .morfx { color: var(--muted); }
+html[data-theme] h1, html[data-theme] h2, html[data-theme] h3 { font-family: var(--display); letter-spacing: 0; font-weight: 700; }
+html[data-theme] .hint { color: var(--muted); }
+html[data-theme] .dirty { color: var(--amber); border-color: var(--amber); border-radius: 5px; }
+
+/* ---------- frame: three columns of cards on a near-black page ---------- */
+html[data-theme] .cols { grid-template-columns: 270px minmax(0, 1fr) 310px; gap: 10px; padding: 10px 12px; background: var(--bg); }
+html[data-theme] .cols > main { padding: 0 2px 20px; }
+html[data-theme] aside.left, html[data-theme] aside.right { background: var(--panel); border: 1px solid var(--rule); border-radius: var(--r); }
+html[data-theme] aside.right { background: transparent; border: 0; padding: 0; gap: 10px; }
+html[data-theme] aside.right > section { background: var(--panel); border: 1px solid var(--rule); border-radius: var(--r); padding: 12px; }
+html[data-theme] .status { background: var(--panel); border-top: 1px solid var(--rule); color: var(--muted); }
+html[data-theme] .card, html[data-theme] .editor, html[data-theme] dialog, html[data-theme] .pop, html[data-theme] .onoff {
+  background: var(--panel); border: 1px solid var(--rule); border-radius: var(--r) !important; box-shadow: none; }
+
+/* main column: each part is a card (snapshot bar, flow, settings) */
+html[data-theme] #editor > .v2card { background: var(--panel); border: 1px solid var(--rule); border-radius: var(--r); padding: 10px 14px; margin-bottom: 10px; }
+html[data-theme] #editor .sectionhead { margin: 0 0 8px; gap: 10px; align-items: center; }
+html[data-theme] .v2snapbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+html[data-theme] .v2snapbar .sectionhead { margin: 0 !important; }
+html[data-theme] .v2snapbar .dsp { margin-left: auto; min-width: 240px; }
+html[data-theme] #dspText { min-width: 178px; font-variant-numeric: tabular-nums; }   /* the bar stays put whichever figure shows */
+html[data-theme] .dsp .meter { background: var(--rule); border-radius: 3px; height: 6px; }
+html[data-theme] .dsp .meter i { background: linear-gradient(90deg, var(--ok), var(--warn)); border-radius: 3px; }
+html[data-theme] .dsp.hot .meter i { background: linear-gradient(90deg, var(--warn), var(--bad)); }
+
+/* snapshots: a strip of pills; the selected one in blue, each with its colour dot */
+html[data-theme] .snaps { background: var(--panel-hi); border: 1px solid var(--rule); border-radius: 9px; padding: 3px; gap: 3px; box-shadow: none; flex: 1; min-width: 0; }
+html[data-theme] .snap { background: transparent; border: 1px solid transparent; border-radius: 7px !important; box-shadow: none; }
+html[data-theme] .snap::before { width: 4px; border-radius: 2px; }
+html[data-theme] .snap[aria-selected="true"] { background: color-mix(in srgb, var(--accent) 22%, var(--panel-hi)); border-color: var(--accent); box-shadow: none; }
+html[data-theme] .snap input.nm { background: transparent !important; border-color: transparent !important; font: 700 12px var(--body) !important; letter-spacing: .04em; }
+html[data-theme] .snap select { font-size: 11.5px; }
+
+/* footswitches and pad */
+html[data-theme] .switches { background: transparent; border: 0; padding: 0; box-shadow: none; }
+html[data-theme] .switches .sw { background: var(--panel-hi); border: 1px solid var(--rule); border-radius: 8px !important; box-shadow: none; }
+html[data-theme] .switches .swb { background: #00000030; border: 1px solid transparent; color: var(--ink); font-weight: 500; }
+html[data-theme] .switches .swb.sel { border-color: var(--accent); }
+html[data-theme] .switches .sw.snapsw.cur { border-color: var(--accent); box-shadow: none; }
+html[data-theme] .led { box-shadow: none; }
+html[data-theme] #pad { border-radius: 9px; border: 1px solid var(--rule); }
+html[data-theme] .fsview, html[data-theme] .library .tabs { border-radius: 8px; border-color: var(--rule); background: var(--panel-hi); }
+html[data-theme] .fsview button, html[data-theme] .library .tab { background: transparent; border: 0; color: var(--muted); }
+html[data-theme] .fsview button.on, html[data-theme] .library .tab[aria-selected="true"], html[data-theme] .gridbtn.on { background: var(--accent); color: var(--accent-ink); }
+
+/* left column: Models / Presets tabs */
+html[data-theme] .v2tabs { display: flex; margin: 10px 10px 0; background: var(--panel-hi); border: 1px solid var(--rule); border-radius: 8px; padding: 3px; gap: 2px; }
+html[data-theme] .v2tabs button { flex: 1; background: transparent; border: 0; color: var(--muted); padding: 5px 4px; border-radius: 6px; }
+html[data-theme] .v2tabs button[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); }
+html[data-theme] aside.left .v2pane[hidden] { display: none !important; }
+html[data-theme] aside.left .v2pane { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+/* knobs (until stage 4's slider tiles): blue arc */
+html[data-theme] .knob .dial::after { background: radial-gradient(circle at 40% 35%, var(--line-dim), #1d2026 70%); }
+html[data-theme] .prm .snapctl { border-radius: 4px; }
+
+/* ---------- top bar fit ---------- */
+html[data-theme] .bar .file { flex: 1 1 auto; min-width: 0; gap: 8px; }
+html[data-theme] .bar .file #fileName { display: none; }
+html[data-theme] .bar .file input#presetName { width: 170px; }
+html[data-theme] .devpill { overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
+html[data-theme] .theme { max-width: 120px; }
+html[data-theme] .actions button { padding: 7px 11px; }
+
+/* ---------- stage 2: the signal flow: icon tiles on a line, names below, empty positions as dots ---------- */
+html[data-theme] .chain, html[data-theme] .chain.hx { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 14px 4px 30px !important; }
+html[data-theme] .chain .blk { --tile: 56px; background: var(--panel-hi) !important; border: 2px solid var(--catc, var(--line)) !important; border-radius: 12px !important;
+  width: var(--tile); height: var(--tile); min-height: 0 !important; padding: 0 !important; justify-self: center; align-self: center;
+  display: flex; align-items: center; justify-content: center; box-shadow: none !important; color: var(--ink); overflow: visible; }
+html[data-theme] .chain .blk::before { display: none; }
+html[data-theme] .chain .blk .cat { display: none; }
+html[data-theme] .chain .blk .nm { position: absolute; top: calc(100% + 7px); left: 50%; transform: translateX(-50%); width: 120px; text-align: center;
+  font: 500 11.5px/1.25 var(--body); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+html[data-theme] .chain .blk .tileico { position: static; width: 24px; height: 24px; opacity: 1; margin: 0; }
+html[data-theme] .chain .blk .dot { right: -5px; top: -5px; bottom: auto; width: 12px; height: 12px; border-width: 2px; }
+html[data-theme] .chain .blk:hover { filter: brightness(1.15); }
+html[data-theme] .chain .blk.sel { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--catc, var(--accent)) !important; }
+html[data-theme] .chain .blk.sel .nm { color: var(--ink); }
+html[data-theme] .chain .blk.off { opacity: .45; }
+html[data-theme] .chain .blk.off .nm { opacity: 1; }
+html[data-theme] .chain .blk.nam .nm::after { margin-left: 4px; }
+/* empty positions: a dot on the line, "+" when picked or hovered */
+html[data-theme] .chain .blk.empty { --tile: 20px; border: 2px solid var(--line-dim) !important; border-radius: 50% !important; background: var(--bg) !important; }
+html[data-theme] .chain .blk.empty .nm { position: static; transform: none; width: auto; font: 600 0/1 var(--body); color: transparent; overflow: visible; }
+html[data-theme] .chain .blk.empty:hover, html[data-theme] .chain .blk.empty.sel { --tile: 30px; border-color: var(--accent) !important; }
+html[data-theme] .chain .blk.empty:hover .nm::before, html[data-theme] .chain .blk.empty.sel .nm::before { content: "+"; font-size: 16px; color: var(--accent); }
+html[data-theme] .chain .blk.empty.outside { visibility: hidden; }
+html[data-theme] .chain .blk.empty.outside.drop { visibility: visible; }
+/* IN / OUT and the lane labels: dark rounded boxes */
+html[data-theme] .chain .blk.io { --tile: 52px; width: 52px; height: 48px; border: 1px solid var(--rule) !important; border-radius: 10px !important; background: var(--panel-hi) !important; }
+html[data-theme] .chain .blk.io .nm { position: static; transform: none; width: auto; font: 700 10.5px var(--body); letter-spacing: .1em; color: var(--muted); }
+html[data-theme] .chain.hx .blk.lane { width: 56px; height: 48px; margin-right: 0; flex-direction: column; gap: 3px; }
+html[data-theme] .chain.hx .blk.lane .nm { font-size: 9.5px; white-space: nowrap; writing-mode: horizontal-tb !important; transform: none !important; }
+html[data-theme] .chain.hx .blk.thin { height: 20px !important; width: 20px; }
+html[data-theme] .chain.hx .blk.lane.thin { width: 56px; height: 22px !important; }
+html[data-theme] .chain.hx .hxdsp { row-gap: 40px; align-items: center; }
+html[data-theme] .chain.hx .hxout { justify-self: center; display: flex; align-items: center; justify-content: center; min-width: 52px; height: 48px;
+  border: 1px solid var(--rule); border-radius: 10px; background: var(--panel-hi); font: 700 10.5px var(--body); letter-spacing: .08em; color: var(--muted); padding: 0 6px; }
+html[data-theme] .chain.hx .hxout.two { box-sizing: border-box; width: 44px; min-width: 0; padding: 0 4px; white-space: normal; text-align: center; line-height: 1.25; letter-spacing: 0; justify-self: end; }
+html[data-theme] .chain.hx .hxout:empty { visibility: hidden; }
+html[data-theme] .chain.hx .hxout.thin { height: 22px; }
+/* the line and the split/merge points: grey line, ringed dots */
+html[data-theme] .chain.hx .wire path { stroke: var(--line); stroke-width: 2; opacity: 1; }
+html[data-theme] .chain.hx .wire circle { fill: var(--line); }
+html[data-theme] .chain.hx .wire.top .node { fill: var(--bg); stroke: var(--ink2); stroke-width: 2.5; }
+html[data-theme] .chain.hx .wire.top .node:hover, html[data-theme] .chain.hx .wire.top .node.dragging, html[data-theme] .chain.hx .wire.top .node.sel { fill: var(--accent); stroke: var(--accent); }
+/* POD Go chain: one row on a line through the tiles' middles */
+html[data-theme] .chain:not(.hx) { align-items: center; background-image: linear-gradient(transparent calc(50% - 9px), var(--line) calc(50% - 9px) calc(50% - 7px), transparent calc(50% - 7px)) !important; }
+html[data-theme] .chain .blk:not(.empty):not(.io) .nm { width: 84px; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 11px; }
+
+/* ---------- stage 3: the model browser (left column, Models tab) ---------- */
+html[data-theme] .mb { display: flex; flex-direction: column; gap: 10px; padding: 10px; min-height: 0; flex: 1; }
+html[data-theme] .mb input[type=search] { width: 100%; padding: 8px 10px; }
+html[data-theme] .mbcats { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 6px; }
+html[data-theme] .mbcat { display: flex; align-items: center; gap: 7px; background: transparent; border: 1px solid transparent; color: var(--ink2);
+  font: 500 12.5px var(--body); padding: 5px 7px; text-align: left; border-radius: 7px; }
+html[data-theme] .mbcat .mbico { width: 15px; height: 15px; }
+html[data-theme] .mbcat:hover { background: var(--panel-hi); filter: none; }
+html[data-theme] .mbcat[aria-pressed="true"] { border-color: var(--catc); background: color-mix(in srgb, var(--catc) 12%, transparent); color: var(--ink); }
+html[data-theme] .mbcat.star::after { content: "★"; margin-left: auto; font-size: 10px; color: var(--amber); }
+html[data-theme] .mbst { display: flex; background: var(--panel-hi); border: 1px solid var(--rule); border-radius: 8px; padding: 3px; gap: 2px; }
+html[data-theme] .mbst button { flex: 1; background: transparent; border: 0; color: var(--muted); padding: 5px 4px; border-radius: 6px; }
+html[data-theme] .mbst button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+html[data-theme] .mblist { list-style: none; margin: 0; padding: 4px 0 0; flex: 1; min-height: 0; overflow: auto; border-top: 1px solid var(--rule); }
+html[data-theme] .mblist button { display: flex; width: 100%; align-items: center; gap: 8px; background: transparent; border: 0; color: var(--ink);
+  font: 500 13px var(--body); padding: 6px 8px; border-radius: 6px; text-align: left; box-shadow: inset 3px 0 0 transparent; }
+html[data-theme] .mblist button:hover:not(:disabled) { background: var(--panel-hi); box-shadow: inset 3px 0 0 var(--catc); filter: none; }
+html[data-theme] .mblist .mn { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-theme] .mblist .cost { color: var(--amber); font: 11px var(--mono); }
+html[data-theme] .mblist li.no button { opacity: .45; cursor: not-allowed; }
+html[data-theme] .mblist li.here button { box-shadow: inset 3px 0 0 var(--catc); background: var(--panel-hi); }
+html[data-theme] .mbfoot { font-size: 11.5px; margin: 0; border-top: 1px solid var(--rule); padding-top: 8px; }
+html[data-theme] #v2empty .hint { margin: 6px 0 0; }
+
+/* ---------- stage 4: settings as slider tiles ---------- */
+html[data-theme] .params { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+html[data-theme] .params .prm.knobrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 6px; text-align: left;
+  background: var(--panel-hi); border: 1px solid var(--rule); border-radius: 9px; padding: 9px 11px 10px; }
+html[data-theme] .params .prm.knobrow label { order: 1; justify-content: flex-start; font: 500 12.5px var(--body); color: var(--ink2); min-width: 0; flex-wrap: wrap; }
+html[data-theme] .params .prm.knobrow .val { order: 2; text-align: right; font: 600 12.5px var(--mono); color: var(--ink); }
+html[data-theme] .params .prm.knobrow .knob { order: 3; grid-column: 1 / -1; }
+html[data-theme] .params .prm:not(.knobrow) { background: var(--panel-hi); border: 1px solid var(--rule); border-radius: 9px; padding: 8px 11px; }
+html[data-theme] .knob.slide { width: 100%; height: 16px; cursor: ew-resize; }
+html[data-theme] .knob.slide .dial { position: absolute; left: 0; right: 0; top: 5px; height: 6px; inset: auto 0 auto 0; border-radius: 3px; background: var(--line-dim) !important; box-shadow: none; transform: none; }
+html[data-theme] .knob.slide .dial::before { display: none; }
+html[data-theme] .knob.slide .dial::after { content: ""; position: absolute; inset: 0 auto 0 0; width: calc(var(--v) * 100%); border-radius: 3px; background: var(--kc, var(--accent)) !important; }
+html[data-theme] .knob.slide .dial i { position: absolute; left: calc(var(--v) * 100%); top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #fff; border: 1px solid var(--line); transform: none !important; z-index: 2; box-shadow: 0 1px 3px #0008; }
+html[data-theme] .knob.slide:focus-visible .dial { box-shadow: 0 0 0 2px var(--accent); }
+html[data-theme] .knob.slide .kedit { top: -6px; left: 20%; right: 20%; }
+html[data-theme] .prm .snapctl { font: 700 9px/1 var(--body); letter-spacing: .08em; padding: 2px 5px; border-radius: 4px; }
+html[data-theme] .prm .snapctl.off { background: transparent; color: var(--muted); border: 1px solid var(--rule); }
+html[data-theme] .prm .snapctl:not(.off) { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+html[data-theme] .prm.flash .knob.slide .dial i { background: var(--pink); }
+
+/* fixes after the POD Go check */
+html[data-theme] .chain .blk.io .nm { writing-mode: horizontal-tb !important; transform: none !important; }
+html[data-theme] .params .prm.knobrow:has(.exprange) { grid-column: span 2; }
+html[data-theme] .params .prm.knobrow .exprange { order: 4; grid-column: 1 / -1; }
+html[data-theme] .cols { grid-template-columns: var(--pane-l, 270px) minmax(0, 1fr) var(--pane-r, 330px); position: relative; }
+
+/* the owner's own category icons (web/icons), shown large: the PNGs carry wide margins */
+html[data-theme] .chain .blk img.ico.tileico { position: static !important; width: 44px !important; height: 44px !important; left: auto; bottom: auto; }
+html[data-theme] .chain .blk.off img.ico.tileico { opacity: 1; }
+html[data-theme] .mbcat .mbico { width: 22px !important; height: 22px !important; margin: -3px 0 -3px -3px; vertical-align: middle; }
+html[data-theme] #blkCat img.ico.big { width: 30px; height: 30px; vertical-align: -9px; }
+
+/* ---------- less blue: neutral buttons; blue only for the main action and what is selected ---------- */
+html[data-theme] button { background: var(--panel-hi); border: 1px solid var(--rule); color: var(--ink); }
+html[data-theme] button.primary, html[data-theme] .dialog button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+html[data-theme] .chip { background: transparent !important; border: 1px solid var(--rule) !important; color: var(--muted) !important; border-radius: 999px; }
+html[data-theme] .chip:hover { color: var(--ink) !important; border-color: var(--line-dim) !important; }
+html[data-theme] .chip[aria-pressed="true"] { border-color: var(--accent) !important; color: var(--accent) !important; background: color-mix(in srgb, var(--accent) 12%, transparent) !important; }
+html[data-theme] ol.models button { background: transparent !important; border: 1px solid transparent !important; color: var(--ink) !important; border-radius: 7px; }
+html[data-theme] ol.models button:hover:not(:disabled) { background: var(--panel-hi) !important; border-color: var(--rule) !important; }
+html[data-theme] ol.models li.no button, html[data-theme] ol.models button:disabled { opacity: .45; }
+html[data-theme] ol.models .cost { color: var(--amber) !important; }
+html[data-theme] .chain .blk.empty.sel, html[data-theme] .chain .blk.empty:hover { background: var(--bg) !important; }
+html[data-theme] .snaps .snap button, html[data-theme] .snap .add { background: transparent; }
+
+/* ---------- path B: its row stays a drop target (faint dots), lit while a block is dragged over ---------- */
+html[data-theme] .chain .blk.empty.outside { visibility: visible; opacity: .35; border-style: dashed !important; }
+html[data-theme] .chain .blk.empty.outside.drop, html[data-theme] .chain .blk.drop { opacity: 1; --tile: 34px; border: 2px solid var(--accent) !important; outline: none; }
+html[data-theme] .chain.hx .blk.thin.outside.drop { height: 34px !important; width: 34px; }
+html[data-theme] .hxdsp:has(.node) .blk.empty.outside:not(.drop) { visibility: hidden; }
+
+/* ---------- easier drops: a big invisible catch area round every empty position, and the positions show while dragging ---------- */
+html[data-theme] .chain .blk.empty { position: relative; overflow: visible !important; }
+html[data-theme] .chain .blk.empty::before { display: block !important; content: ""; position: absolute; left: -22px; right: -22px; top: -26px; bottom: -26px;
+  height: auto; background: transparent !important; border-radius: 12px; z-index: 0; }
+html[data-theme] .hxdsp:has(.node) .blk.empty.outside:not(.drop)::before { display: none !important; }
+html[data-theme] body.dragblk .chain .blk.empty { --tile: 30px; border-color: var(--line) !important; border-style: dashed !important; }
+html[data-theme] body.dragblk .chain .blk.empty.drop { --tile: 40px; border-color: var(--accent) !important; border-style: solid !important;
+  background: color-mix(in srgb, var(--accent) 18%, var(--bg)) !important; }
+html[data-theme] body.dragblk .hxdsp:not(:has(.node)) .blk.empty.outside { opacity: .9; }
+
+/* ---------- path B lane: lighter, so it reads as a real second lane ---------- */
+html[data-theme] .chain.hx .blk.lane { background: var(--panel-hi) !important; border: 1px solid var(--line-dim) !important; }
+html[data-theme] .chain.hx .blk.lane .nm { color: var(--ink2) !important; }
+html[data-theme] .chain .blk.empty.outside { opacity: .75; border-color: var(--line) !important; }
+html[data-theme] .chain .blk.empty { border-color: var(--line) !important; }
+html[data-theme] .chain.hx .wire path { stroke: var(--line); }
+html[data-theme] .chain.hx .wire circle { fill: var(--line); }
+
+/* ---------- top bar: brand, edited badge and device pill, tidied ---------- */
+html[data-theme] .brand b { letter-spacing: .14em; margin-right: -.1em; }
+html[data-theme] .dirty { font: 600 10.5px var(--body); letter-spacing: .04em; text-transform: uppercase; padding: 3px 8px; border: 0;
+  background: color-mix(in srgb, var(--amber) 16%, transparent); color: var(--amber); border-radius: 999px; }
+html[data-theme] .devpill { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; overflow: visible; padding: 4px 6px 4px 10px;
+  border-radius: 999px; background: var(--panel-hi); border: 1px solid var(--rule); font: 500 12px var(--body); color: var(--muted); white-space: nowrap; }
+html[data-theme] .devpill .ldot { width: 7px; height: 7px; }
+html[data-theme] .devpill .dn { color: var(--ink); font-weight: 600; }
+html[data-theme] .devpill .fw { font: 11.5px var(--mono); color: var(--muted); }
+/* feature pills: names, colours and order as on the web pages (pod-go-nam-lite web/pod-go/neon.css) */
+html[data-theme] .devpill .feat { --c: #ec7bb6; font: 600 10.5px/16px var(--body); padding: 0 7px; border-radius: 999px;
+  color: var(--c); border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); background: color-mix(in srgb, var(--c) 14%, transparent); }
+html[data-theme] .devpill .six { --c: #5fe0db; } html[data-theme] .devpill .names { --c: #cfd3ea; } html[data-theme] .devpill .amps { --c: #8fa8ff; }
+html[data-theme] .devpill .pre { --c: #c29bff; } html[data-theme] .devpill .cabs { --c: #7ed8a0; } html[data-theme] .devpill .splash { --c: #ff9a9a; } html[data-theme] .devpill .fx5 { --c: #c9e07a; } html[data-theme] .devpill .vu { --c: #ffc163; }
+html[data-theme="light"] .devpill .feat { color: color-mix(in srgb, var(--c) 35%, var(--ink)); }
+html[data-theme] .devpill .mode { font: 600 10.5px var(--body); padding: 2px 8px; border-radius: 999px; margin-left: 2px; color: var(--muted); border: 1px solid var(--rule); }
+html[data-theme] .devpill.live .mode { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 50%, transparent); background: color-mix(in srgb, var(--ok) 12%, transparent); }
+html[data-theme] .bar .file input#presetName { width: 150px; }
+html[data-theme] #btnConnect.on { background: color-mix(in srgb, var(--bad) 14%, var(--panel-hi)) !important; color: var(--bad) !important; border-color: color-mix(in srgb, var(--bad) 45%, transparent) !important; }
+html[data-theme] .brand { gap: 0 !important; display: inline-flex; align-items: center; }
+html[data-theme] .brand .logo { margin-right: 9px; }
+html[data-theme] .brand b { margin-right: 0; }
+html[data-theme] .devpill.live { border-color: color-mix(in srgb, var(--ok) 55%, transparent); padding-right: 10px; }
+html[data-theme] .devpill.live .dn { color: var(--ok); }
+html[data-theme] .bar .actions { gap: 6px; }
+html[data-theme] .bar .actions button, html[data-theme] .bar .actions .grp > * { padding-left: 10px; padding-right: 10px; }
+html[data-theme] .bar .file input#presetName { width: 140px; min-width: 90px; flex: 0 1 140px; }
+html[data-theme] .bar .grp > .menu { padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; }
+
+/* ---------- block names: each gets its own column's width and wraps (up to 3 lines) instead of overlapping ---------- */
+html[data-theme] .chain.hx .hxdsp { container-type: inline-size; }
+html[data-theme] .chain.hx .blk:not(.empty):not(.io):not(.lane) .nm {
+  width: clamp(40px, calc((100cqw - 110px) / var(--ncol, 9) - 12px), 96px) !important; display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 3 !important; line-height: 1.15;
+  overflow-wrap: anywhere; hyphens: auto; }
+@container (max-width: 760px) { html[data-theme] .chain.hx .blk:not(.empty):not(.io):not(.lane) .nm { font-size: 10px !important; } }
+html[data-theme] .chain.hx .hxdsp > .blk { container-type: normal; }   /* the names measure the flow, not their own tile */
+
+/* ---------- × in a tile's top-left corner: remove the block (shows on hover and on the selected tile) ---------- */
+html[data-theme] .chain .blk .xrm { position: absolute; top: -7px; left: -7px; z-index: 3; width: 18px; height: 18px; padding: 0; margin: 0;
+  display: grid; place-items: center; border-radius: 50%; font: 700 13px/1 var(--body); cursor: pointer;
+  background: var(--panel-hi) !important; color: var(--muted) !important; border: 1px solid var(--line) !important; box-shadow: 0 0 0 2px var(--bg);
+  opacity: 0; transition: opacity .12s; }
+html[data-theme] .chain .blk:hover .xrm, html[data-theme] .chain .blk.sel .xrm, html[data-theme] .chain .blk .xrm:focus-visible { opacity: 1; }
+html[data-theme] .chain .blk .xrm:hover { background: var(--bad) !important; color: #fff !important; border-color: var(--bad) !important; }
+html[data-theme] body.dragblk .chain .blk .xrm { display: none; }
+html[data-theme] .chain .blk .xrm { top: 3px; left: 3px; width: 15px; height: 15px; font-size: 11px; box-shadow: none; }
+
+/* tidy blocks (2026-12-21): the TONE3000 badge above the tile, centred, sized from the tile */
+html[data-theme] .chain .blk .t3kchip { position: absolute; left: 50%; right: auto; top: auto; bottom: calc(100% + 8px); transform: translateX(-50%);
+  height: calc(var(--tile) * .26); display: flex; align-items: center; gap: calc(var(--tile) * .06); white-space: nowrap; }
+html[data-theme] .chain .blk .t3kchip .pic { display: block; height: 100%; width: auto; aspect-ratio: 1; border-radius: 3px; object-fit: cover; }
+html[data-theme] .chain .blk .t3kchip .pic[hidden] { display: none; }
+html[data-theme] .chain .blk .t3kchip .mark { display: block; height: 100%; width: auto; }
+html[data-theme] .chain.hx:has(.t3kchip) { padding-top: 34px !important; }
+html[data-theme] .chain.hx .hxdsp:has(.t3kchip) { row-gap: 62px; }
+
+/* ---------- block names (2026-12-21): on every chain each name is no wider than its own column, wraps between
+   words (a word is split only if it can't fit a line on its own), up to three lines; room is left below for them ---------- */
+html[data-theme] .chain:not(.hx) { --pt: 14px; --pb: 50px; container-type: inline-size; padding-top: var(--pt) !important; padding-bottom: var(--pb) !important;
+  --mid: calc(50% + (var(--pt) - var(--pb)) / 2);   /* the tiles' middle: the line goes through it whatever the padding */
+  background-image: linear-gradient(transparent calc(var(--mid) - 1px), var(--line) calc(var(--mid) - 1px) calc(var(--mid) + 1px), transparent calc(var(--mid) + 1px)) !important; }
+html[data-theme] .chain:not(.hx):has(.t3kchip) { --pt: 34px; }
+html[data-theme] .chain:not(.hx) > .blk { container-type: normal; }   /* the names measure the flow, not their own tile */
+html[data-theme] .chain:not(.hx) .blk:not(.empty):not(.io) .nm {
+  width: clamp(44px, calc((100cqw - 8px - 108px - 66px) / 10 - 4px), 110px) !important; white-space: normal;
+  display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-height: 1.15; }
+html[data-theme] .chain .blk:not(.empty):not(.io):not(.lane) .nm { overflow-wrap: break-word; word-break: normal; hyphens: manual !important; text-wrap: balance; }
+html[data-theme] .chain.hx .hxdsp { row-gap: 52px; }
+html[data-theme] .chain.hx { padding-bottom: 50px !important; }
+@container (max-width: 640px) { html[data-theme] .chain:not(.hx) .blk:not(.empty):not(.io) .nm { font-size: 10px !important; } }
+
+/* a newer version is out: the header button, and its section in Settings */
+html[data-theme] #btnUpdate { border: 1px solid var(--ok); color: var(--ok); white-space: nowrap; }
+html[data-theme] #btnUpdate[hidden], #updGet[hidden] { display: none; }
+dialog.settings label.updauto { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+dialog.settings label.updauto input { flex: none; width: auto; margin: 0; }
+
+/* the NAM block: its capture beside the name, above the knobs; Q among the knobs (2026-12-22) */
+#blockCard.nam { container-type: inline-size; }
+#blockCard.nam .cardhead { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-rows: auto 1fr; gap: 10px 18px; }
+#blockCard.nam .cardhead > div:first-child { grid-column: 1; grid-row: 1; min-width: 0; }
+#blockCard.nam .headside { grid-column: 1; grid-row: 2; align-items: flex-start; }
+#blockCard.nam .blkacts { justify-content: flex-start; }
+#blockCard.nam #blkCap { grid-column: 2; grid-row: 1 / span 2; }
+html[data-theme] #blkCap { display: block; padding: 0; }
+html[data-theme] #blkCap[hidden] { display: none; }
+html[data-theme] #blkCap .prm { max-width: none; }
+html[data-theme] #blkCap .prm:not(.knobrow) { justify-content: flex-start; }
+#blkCap .prm:not(.knobrow) label { flex: 1 1 100%; }
+html[data-theme] #blockCard.nam #params .prm:not(.knobrow) { order: 0; grid-column: auto; max-width: none; display: flex; justify-content: space-between; }
+@container (max-width: 560px) {
+  #blockCard.nam .cardhead { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  #blockCard.nam #blkCap { grid-column: 1; grid-row: 3; }
+}
+.padbtns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+#padTop[hidden] { display: none; }
+#padTop.on { color: var(--accent); border-color: var(--accent); }
+
+/* POD Go chain at any width: the tiles, their icons and names and IN / OUT share the row, so nothing slides under its neighbour */
+html[data-theme] .chain:not(.hx) { container: podchain / inline-size; grid-template-columns: auto repeat(10, minmax(0, 1fr)) auto !important; gap: 6px; }
+html[data-theme] .chain:not(.hx) .blk.io { width: clamp(34px, 7cqw, 52px) !important; min-width: 0; }
+html[data-theme] .chain:not(.hx) .blk:not(.empty):not(.io) { --tile: clamp(24px, calc((100cqw - 2 * clamp(34px, 7cqw, 52px) - 66px) / 10), 56px); }
+html[data-theme] .chain:not(.hx) .blk:not(.empty):not(.io) img.ico.tileico { width: min(44px, 84%) !important; height: auto !important; aspect-ratio: 1; }
+@container podchain (max-width: 760px) { html[data-theme] .chain:not(.hx) .blk:not(.empty):not(.io) .nm { width: calc(100cqw + 8px); }
+  html[data-theme] .chain:not(.hx) .blk.sel:not(.empty):not(.io) { box-shadow: 0 0 0 1px var(--bg), 0 0 0 3px var(--catc, var(--accent)) !important; } }
+/* too narrow to read ten names: only the picked block's (the others are in their tooltips) */
+@container podchain (max-width: 560px) {
+  html[data-theme] .chain:not(.hx) .blk:not(.empty):not(.io):not(.sel) .nm { visibility: hidden; }
+  html[data-theme] .chain:not(.hx) .blk.sel:not(.empty):not(.io) .nm { width: 84px; }
+}
+/* a split or merge dragged onto the In or Out: path B's own input or output */
+html[data-theme] .chain.hx .blk.lane.dotdrop, html[data-theme] .chain.hx .hxout.dotdrop { border: 2px dashed var(--accent) !important; color: var(--ink); }
+html[data-theme] .chain.hx .wire.top .node:focus-visible { outline: none; stroke: var(--accent); stroke-width: 4; }
+#routeCard .rtacts { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+#routeCard .rtacts label { display: flex; align-items: center; gap: 6px; }
+html[data-theme] .chain.hx .blk.lane .ioname { max-width: 50px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 9px var(--body); color: var(--muted); }
+/* the real gear a model is based on: on the block's card, and in the lists while searching */
+.basedon { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+.mblist .mn .bo, .models .mn .bo { display: block; font: 400 10.5px/1.3 var(--body); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mblist .mn { min-width: 0; }
+/* HX Effects: an empty position whose column holds a block on the other path (A and B share the nine positions) */
+html[data-theme] .chain.hx .blk.empty.taken { visibility: visible; opacity: .3; cursor: not-allowed; border-style: dashed !important; background: repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, var(--muted) 35%, transparent) 5px 6px); }
+/* the card that says a newer version is out: top right, below Save to device */
+html[data-theme] #updNote { position: fixed; top: 100px; right: 16px; z-index: 40; width: 320px; box-sizing: border-box; padding: 16px; display: grid; gap: 8px; background: var(--panel); color: var(--ink); border: 1px solid var(--ok); border-radius: 10px; box-shadow: 0 12px 32px rgba(0,0,0,.45); }
+html[data-theme] #updNote[hidden], body.testpilot #updNote, body.stomptest #updNote { display: none !important; }
+#updNote b { font-size: 15px; } #updNote span { font-size: 13px; color: var(--muted); } #updNote .row { display: flex; gap: 8px; margin-top: 4px; }

@@ -1,0 +1,23 @@
+/* effects and amps as drawn pedals and heads (artpanel.js). The drawing is a picture; what you take hold of lies over it */
+.arttop { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 8px 4px; border: 1px solid var(--rule); border-radius: 10px; background: radial-gradient(120% 90% at 30% 0, #4b4d52, #303237 60%, #26282c); overflow: hidden; }
+.arttop.beside { flex-direction: row; justify-content: center; gap: 34px; padding-right: 24px; }
+.artstage { position: relative; flex: none; line-height: 0; } .eqoff .artstage canvas { filter: brightness(.86); }
+.pa-time { position: relative; display: inline-block; line-height: 0; } .pa-pics { position: relative; display: block; } .pa-time canvas { display: block; } .pa-time canvas + canvas { position: absolute; left: 0; top: 0; }
+html[data-theme] .pa-btn { position: absolute; right: -4px; top: -6px; width: 28px; height: 28px; min-width: 0; padding: 0; display: grid; place-items: center; cursor: pointer; color: #c9c6be; background: none; border: 0; box-shadow: none; opacity: .4; z-index: 4; transition: opacity .2s; }
+.pa-hands { transform-origin: 12px 12px; transition: transform .45s ease; } @media (prefers-reduced-motion: reduce) { .pa-hands { transition: none; } }
+html[data-theme] .artstage:hover .pa-btn { opacity: .75; } html[data-theme] .artstage .pa-btn:hover, html[data-theme] .artstage .pa-btn:focus-visible { opacity: 1; color: #fff; background: none; } html[data-theme] .pa-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 6px; }
+html[data-theme] .arthand { position: absolute; z-index: 2; box-sizing: border-box; margin: 0; padding: 0; min-width: 0; min-height: 0; border: 0; border-radius: 50%; background: none; box-shadow: none; outline: none; touch-action: none; user-select: none; -webkit-user-select: none; }
+.artknob, .artup { cursor: ns-resize; } .artacross { cursor: ew-resize; } html[data-theme] :is(.artacross, .artup) { border-radius: 8px; } html[data-theme] :is(.artflick, .artfoot) { cursor: pointer; }
+html[data-theme] .arthand:hover { background: none; } html[data-theme] .arthand:focus-visible { box-shadow: 0 0 0 2px var(--accent), 0 0 0 3.5px rgb(0 0 0 / .55); }
+.artmarks { display: grid; grid-template-columns: repeat(auto-fill, minmax(126px, 1fr)); gap: 5px 18px; width: 100%; box-sizing: border-box; padding: 6px 10px 8px; border-top: 1px solid rgb(255 255 255 / .1); }
+.beside > .artmarks { width: auto; border: 0; padding: 0; grid-template-columns: auto; gap: 9px; }
+.artmark { display: grid; grid-template-columns: minmax(0, 1fr) 46px; align-items: center; gap: 10px; font: 500 12px var(--body); color: #d3d4d7; } .artmark > span:first-child { white-space: nowrap; }
+html[data-theme] .artmark > .snapctl { box-sizing: border-box; width: 46px; margin: 0; padding: 3px 0; font: 700 9px/1 var(--body); letter-spacing: .06em; text-align: center; border-radius: 4px; background: transparent; color: #ffc45c; border: 1px solid #ffc45c; cursor: pointer; }
+html[data-theme] .artmark > .snapctl.off { color: #a7a9af; border-color: rgb(255 255 255 / .22); } .artmark > .ctl { width: 46px; text-align: center; margin: 0; font-size: 10px; }
+.artunder { position: relative; flex: none; height: 24px; } .artunder > .artmark { position: absolute; top: 0; width: var(--mark, 46px); margin-left: calc(var(--mark, 46px) / -2); display: block; text-align: center; } .artunder .ctl { display: block; padding: 4px 0; box-sizing: border-box; }
+.art .cdials { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 6px; } .art .cdials > .cdial { width: 90px; } .art .cdials > .cchoice { flex: none; min-width: 110px; } .art .cdials > .dsync { flex: 1 0 100%; flex-wrap: wrap; justify-content: center; }
+html[data-theme] .artfoot:is(.button, .plate) { border-radius: 8px; }
+html[data-theme] .artunder > .artmark > * { width: 100%; }
+/* a cab from the front, beside its speaker and mic */
+.cabrow { display: flex; gap: 12px; align-items: flex-start; } .cabart { width: 160px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--rule); border-radius: 10px; box-sizing: border-box; background: radial-gradient(120% 90% at 30% 0, #4b4d52, #303237 60%, #26282c); }
+.cabart .pa-time { position: static; } html[data-theme] .cabart .pa-btn { right: 2px; top: 2px; }

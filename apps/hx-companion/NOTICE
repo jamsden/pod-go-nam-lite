@@ -1,0 +1,25 @@
+HX-Companion
+Copyright (C) 2026 TavishRox, ToneShift
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version. It is distributed WITHOUT ANY WARRANTY; see LICENSE.
+
+From other projects
+-------------------
+web/nam2ir.js: the capture converter from hx-stomp-nam-lite
+(https://github.com/nocaseguy/hx-stomp-nam-lite, GPL-3.0-or-later,
+Copyright (C) 2026 Derek Bui), with small changes.
+
+web/t3k/: TONE3000's own logos, used under TONE3000's terms. They are not
+covered by the GPL. See web/t3k/README.md.
+
+web/focus-defaults.json: MORF-X tone sets. Most are Line 6 Focus View
+defaults; the rest are our own.
+
+Trademarks
+----------
+Line 6, POD Go, Helix, HX Stomp, HX Effects and HX Edit are trademarks of
+Yamaha Guitar Group, Inc. TONE3000 is a trademark of its owner. This project
+is not affiliated with, endorsed by or supported by any of them.

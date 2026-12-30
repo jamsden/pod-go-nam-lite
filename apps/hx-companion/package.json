@@ -1,0 +1,68 @@
+{
+  "name": "hx-companion",
+  "productName": "HX-Companion",
+  "version": "1.1.1",
+  "description": "Edit POD Go presets and snapshots (NAM, six-snapshot and hybrid firmware aware), with MORF-X built in.",
+  "main": "main.js",
+  "private": true,
+  "meters": true,
+  "license": "GPL-3.0-or-later",
+  "scripts": {
+    "start": "electron .",
+    "dist:mac": "electron-builder --mac dmg --universal",
+    "dist:win": "electron-builder --win nsis --x64"
+  },
+  "devDependencies": {
+    "electron": "45.3.3",
+    "electron-builder": "^26.18.0"
+  },
+  "author": "POD Go Companion",
+  "build": {
+    "appId": "io.github.tavishrox.hxcompanion",
+    "productName": "HX-Companion",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "t3k.js",
+      "update.js",
+      "backup.js",
+      "t3k-client.json",
+      "web/**",
+      "templates/**",
+      "package.json"
+    ],
+    "protocols": [
+      {
+        "name": "HX-Companion",
+        "schemes": [
+          "podgocompanion"
+        ]
+      }
+    ],
+    "mac": {
+      "category": "public.app-category.music",
+      "icon": "build/icon.png",
+      "identity": null,
+      "target": [
+        "dmg"
+      ]
+    },
+    "dmg": {
+      "title": "HX-Companion ${version}"
+    },
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
+}

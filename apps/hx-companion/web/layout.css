@@ -1,0 +1,461 @@
+/* Layout A ("focused editor", companion/mockups/a-focused-editor.html) plus the blocks × snapshots on/off grid,
+   and the colour schemes. Loads last: it overrides app.css / neon.css / app-after.css where they differ. */
+
+/* ---------- colour schemes: html[data-theme]. Neon is neon.css's own tokens. ---------- */
+:root:root:root[data-theme="contrast"] {
+  --night: #000; --bg: #000; --panel: #0b0b0b; --panel-hi: #1a1a1a; --card: #111; --sel: #003a40;
+  --ink: #fff; --muted: #d0d0d0; --rule: #6a6a6a; --cyan: #00f0ff; --accent: #00f0ff; --pink: #ff5ec4;
+  --accent-ink: #000; --ok: #3dff8a; --bad: #ff4d6a; --lcd: #000; --pad: #000; --padgrid: #ffffff30;
+}
+:root:root:root[data-theme="light"] {
+  --night: #f4f2fa; --bg: #f4f2fa; --panel: #ffffff; --panel-hi: #ece8f8; --card: #ffffff; --sel: #dff4f3;
+  --ink: #1b1830; --muted: #5d5878; --rule: #d4cfe6; --cyan: #0a8f8a; --accent: #0a8f8a; --pink: #c2347f;
+  --accent-ink: #ffffff; --ok: #1f8a4c; --bad: #c8243f; --lcd: #f7f6fc; --pad: #f7f6fc; --padgrid: #1b183018;
+  color-scheme: light;
+}
+/* Okabe–Ito colours: blue and orange in place of cyan and pink, told apart with any colour vision */
+:root:root:root[data-theme="cb"] {
+  --night: #12141c; --bg: #12141c; --panel: #1a1d28; --panel-hi: #252a3a; --card: #1e2230; --sel: #23324a;
+  --ink: #f0f2f7; --muted: #b4bacb; --rule: #343a4f; --cyan: #56b4e9; --accent: #56b4e9; --pink: #e69f00;
+  --accent-ink: #0b0d14; --ok: #009e73; --bad: #d55e00; --lcd: #0e1017; --pad: #0e1017; --padgrid: #ffffff14;
+}
+html[data-theme] .bar { background: var(--night); }
+html[data-theme="light"] .blk, html[data-theme="light"] .snap, html[data-theme="light"] .sw { box-shadow: 0 1px 2px #1b183012; }
+html[data-theme="contrast"] .blk, html[data-theme="contrast"] .snap, html[data-theme="contrast"] .sw, html[data-theme="contrast"] .card { border-width: 2px; }
+.theme { width: auto; padding: 7px 8px; font-size: 12.5px; }
+
+/* ---------- frame: top bar, three columns, status bar; nothing scrolls the whole page ---------- */
+body { overflow: hidden; }
+.bar { gap: 14px; padding: 10px 16px; }
+.file { flex: 1; min-width: 0; }
+.file input { width: 210px; }
+.actions { align-items: center; gap: 6px; }
+.actions button { padding: 8px 12px; }
+#btnConnect.on { border-color: var(--pink); color: var(--ink); background: linear-gradient(90deg, color-mix(in srgb, var(--pink) 16%, transparent), transparent); }
+#btnConnect.on::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--pink); box-shadow: 0 0 8px var(--pink); margin-right: 8px; }
+.cols { flex: 1; min-height: 0; display: grid; grid-template-columns: 236px minmax(0, 1fr) 330px; }
+.cols > main { overflow: auto; padding: 14px 18px 20px; min-width: 0; }
+aside.left { background: var(--panel); border-right: 1px solid var(--rule); overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
+aside.right { background: var(--panel); border-left: 1px solid var(--rule); overflow: auto; padding: 12px 12px 16px; display: flex; flex-direction: column; gap: 14px; }
+aside.right[hidden] { display: flex; visibility: hidden; }
+@media (max-width: 1180px) { .cols { grid-template-columns: 210px minmax(0, 1fr) 290px; } }
+
+/* left column: the unit's presets (live.js), a backup's presets, or the idle note */
+.library { flex: 1; min-height: 0; width: auto; border: 0; padding: 12px 10px; overflow: auto; background: transparent; display: flex; flex-direction: column; gap: 8px; }
+.library[hidden] { display: none; }
+.library:not([hidden]) + .libidle { display: none; }
+.libidle { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.libidle .row { display: flex; gap: 6px; } .libidle .row button { flex: 1; }
+.library .tabs { display: flex; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+.library .tab { flex: 1; border: 0; border-radius: 0; background: transparent; color: var(--muted); font: 600 10.5px var(--mono); letter-spacing: .05em; text-transform: uppercase; padding: 6px 4px; }
+.library .tab[aria-selected="true"] { background: color-mix(in srgb, var(--cyan) 14%, transparent); color: var(--cyan); }
+.library .libsearch { width: 100%; padding: 6px 8px; font-size: 13px; }
+.library ol { margin: 0; flex: 1; overflow: auto; }
+.library li button { padding: 5px 8px; font-size: 13px; }
+.library li.marked button { box-shadow: inset 3px 0 0 var(--pink); }
+.library .hint.picking { color: var(--pink); }
+.library li.working button { box-shadow: inset 3px 0 0 var(--cyan); color: var(--cyan); animation: libpulse 1s ease-in-out infinite alternate; }
+@keyframes libpulse { from { opacity: 1; } to { opacity: .45; } }
+.library li.clip button .n { color: var(--pink); }
+.libtools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+.libtools button { padding: 6px 4px; font-size: 11.5px; }
+.libtools .wide { grid-column: 1 / -1; }
+
+/* main column */
+.sectionhead { margin: 2px 0 6px; align-items: center; }
+.sectionhead .hint { font-size: 12px; }
+.gridbtn { margin-left: auto; }
+.gridbtn.on { border-color: var(--cyan); color: var(--cyan); }
+.dsp { margin-left: auto; }
+.livebar { margin-bottom: 10px; padding: 8px 12px; }
+
+/* snapshots: one slim strip */
+.snaps { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-bottom: 12px; }
+.snap { min-height: 0; padding: 6px 8px 6px 14px; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 6px; align-items: center; }
+.snap .num { grid-column: 1 / -1; font-size: 10px; }
+.snap input.nm { margin: 0; grid-column: 1 / -1; font-size: 13px !important; }
+.snap select { margin-top: 3px; grid-column: 1 / -1; font-size: 11px; padding: 2px 3px; }
+.snap .addsnap { grid-column: 1 / -1; margin-top: 3px; padding: 3px 6px; font-size: 11px; }
+
+/* on/off grid */
+.onoff { margin: -4px 0 12px; overflow: auto; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel); }
+.onoff table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+.onoff th, .onoff td { padding: 4px 6px; border-bottom: 1px solid var(--rule); text-align: center; }
+.onoff tr:last-child th, .onoff tr:last-child td { border-bottom: 0; }
+.onoff th { font: 600 11px var(--mono); text-transform: uppercase; color: var(--muted); cursor: pointer; white-space: nowrap; }
+.onoff tr:first-child th { border-bottom: 2px solid var(--snapc, var(--rule)); }
+.onoff th.sel { color: var(--cyan); }
+.onoff th.bn { text-align: left; text-transform: none; font: 500 12.5px var(--body); color: var(--ink); border-left: 3px solid var(--catc, var(--rule)); }
+.onoff th.bn.sel { background: var(--sel); }
+.onoff .cell { width: 26px; height: 18px; padding: 0; border-radius: 9px; border: 2px solid var(--catc, var(--muted)); background: transparent; opacity: .55; }
+.onoff .cell.on { background: var(--catc, var(--cyan)); opacity: 1; box-shadow: 0 0 8px color-mix(in srgb, var(--catc, var(--cyan)) 50%, transparent); }
+.onoff .cell.cur { outline: 1px dashed var(--muted); outline-offset: 2px; }
+
+/* chain: slimmer tiles */
+.chain { margin-bottom: 12px; }
+.chain .blk { min-height: 74px; }
+
+/* the block editor: the biggest thing on screen */
+.editor { position: relative; padding: 16px 20px; border-radius: 14px; }
+.editor .cardhead { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.editor h2 { font-size: 26px; margin: 2px 0 4px; }
+.editor .fsrow { margin: 10px 0 4px; }
+.params { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 14px 10px; padding-top: 8px; }
+.params .prm { border-bottom: 0; padding: 0; grid-column: span 2; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.params .prm label { flex: 1 1 auto; }
+.params .prm.knobrow { grid-column: auto; flex-direction: column; flex-wrap: nowrap; gap: 4px; text-align: center; }
+.params .prm.knobrow label { flex: none; justify-content: center; font-size: 13px; }
+.params .prm.knobrow .val { text-align: center; min-width: 0; font-size: 13px; color: var(--kc, var(--cyan)); }
+.params .prm select.irpick { flex: 1 1 100%; }
+.params .prm button.irimport { flex: none; }
+.eactions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--rule); }
+.eactions .hint { margin-left: auto; max-width: 52%; text-align: right; }
+
+/* a dial */
+.knob { position: relative; width: 78px; height: 78px; outline: none; cursor: ns-resize; touch-action: none; --v: 0; --kc: var(--cyan); }
+.knob .dial { position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(from -135deg, var(--kc) calc(var(--v) * 270deg), color-mix(in srgb, var(--ink) 9%, transparent) 0 270deg, transparent 0); }
+.knob .dial::after { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, var(--panel-hi), var(--night));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent); }
+.knob .dial i { position: absolute; z-index: 1; left: 50%; top: 50%; width: 3px; height: 28px; margin-left: -1.5px; border-radius: 2px; background: var(--ink);
+  transform-origin: 50% 0; transform: rotate(calc(45deg + var(--v) * 270deg)); }
+.knob:focus-visible .dial { box-shadow: 0 0 0 2px var(--cyan); }
+.knob .kedit { position: absolute; left: -8px; right: -8px; top: 26px; z-index: 3; padding: 4px; font: 500 12px var(--mono); text-align: center; }
+.prm.flash .knob .dial i { background: var(--pink); }
+
+/* right rail: footswitches and MORF-X */
+aside.right .sectionhead { margin: 0 0 4px; justify-content: space-between; }
+aside.right .fsview { margin-left: auto; }
+#fsHint { display: block; font-size: 11.5px; margin-bottom: 6px; }
+.switches { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.switches .sw { padding: 6px; min-height: 0; font-size: 12px; }
+.switches .sw.toe { grid-column: 1 / -1 !important; grid-row: 3 !important; }
+.switches .sw .swh { font-size: 10px; }
+.switches .sw .laysel { font-size: 10.5px; padding: 1px 2px; max-width: 100%; }
+.switches .sw .swb { font-size: 11.5px; padding: 3px 4px; }
+.switches .sw .swname { font-size: 11.5px; padding: 3px 5px; }
+.switches .sw .under { font-size: 10px; }
+aside.right .morf { margin: 0; padding: 12px; }
+aside.right .morf .padwrap { width: 100%; height: auto; aspect-ratio: 1; }
+aside.right .morf #pad { width: 100%; height: 100%; }
+
+/* the chain in the middle column: narrow IN/OUT, names break between words only */
+.chain { grid-template-columns: 30px repeat(10, minmax(0, 1fr)) 30px; gap: 5px; }
+.chain .blk { padding: 8px 6px 20px; min-height: 70px; }
+.chain .blk.io { padding: 0; }
+.chain .blk.io .nm { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 10px; letter-spacing: .1em; }
+.chain .blk .cat { display: block; font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chain .blk .nm { display: block; font-size: 11.5px; word-break: normal; overflow-wrap: break-word; hyphens: auto; }
+.chain .blk.empty .cat { font-size: 9px; }
+.snap .num { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* knobs first, then the settings with menus or switches, in a row of their own each */
+.params .prm:not(.knobrow) { order: 1; grid-column: 1 / -1; justify-content: space-between; max-width: 420px; }
+.params .prm:not(.knobrow) label { flex: none; }
+.library .libsearch { background: var(--night); color: var(--ink); border: 1px solid var(--rule); border-radius: 6px; }
+
+/* per-snapshot switch on each knob */
+.prm button.snapctl { font: 600 9.5px/1 var(--mono); color: var(--accent-ink); background: var(--cyan); border: 1px solid var(--cyan); border-radius: 3px; padding: 2px 4px; margin-left: 5px; cursor: pointer; vertical-align: 1px; }
+.prm button.snapctl.off { background: transparent; color: var(--muted); border-color: var(--rule); opacity: .75; }
+.prm button.snapctl.off:hover, .prm button.snapctl.off:focus-visible { opacity: 1; color: var(--cyan); border-color: var(--cyan); }
+
+/* Settings dialog */
+dialog.settings { background: var(--panel); color: var(--ink); border: 1px solid var(--rule); border-radius: 12px; padding: 22px 24px; width: min(520px, 92vw); }
+dialog.settings::backdrop { background: rgba(0, 0, 0, .55); }
+dialog.settings h2 { margin: 0 0 12px; font-size: 20px; }
+dialog.settings h3 { margin: 0 0 6px; font: 600 11px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--cyan); }
+dialog.settings label { display: block; font-weight: 600; margin: 10px 0 6px; }
+dialog.settings .setrow { display: flex; gap: 8px; }
+dialog.settings .setrow input { flex: 1; min-width: 0; background: var(--night); color: var(--ink); border: 1px solid var(--rule); border-radius: 6px; padding: 7px 9px; font: 13px var(--mono); }
+dialog.settings .small { color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+dialog.settings .setfoot { display: flex; justify-content: flex-end; margin-top: 16px; }
+
+/* TONE3000 pick */
+dialog.t3k .t3khead { display: flex; gap: 12px; align-items: center; }
+dialog.t3k .t3khead img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; }
+dialog.t3k #t3kBy { cursor: pointer; margin: 2px 0 0; }
+dialog.t3k #t3kBy:hover { color: var(--cyan); }
+dialog.t3k .t3kmodels { display: grid; gap: 6px; margin: 10px 0; max-height: 220px; overflow: auto; }
+dialog.t3k .t3kmodels label { display: flex; gap: 8px; align-items: center; font-weight: 500; margin: 0; }
+dialog .setfoot { gap: 8px; align-items: center; }
+dialog .setfoot .grow { flex: 1; }
+dialog.t3k .t3kpowered { font: 600 11px/1 var(--mono); letter-spacing: .06em; color: var(--cyan); text-decoration: none; }
+dialog .setfoot button { white-space: nowrap; }
+
+/* EXP heel / toe: two small dials under the setting's own knob */
+.params .prm.knobrow .exprange { display: flex; gap: 10px; justify-content: center; margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--rule); }
+.exprange .expend { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.exprange .knob { width: 34px; height: 34px; }
+.exprange .knob .dial::after { inset: 4px; }
+.exprange .knob .dial i { height: 12px; width: 2px; margin-left: -1px; }
+.exprange .knob .kedit { top: 6px; left: -18px; right: -18px; }
+.exprange .explab { font: 600 9.5px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.exprange .val { font-size: 11px; }
+
+/* TONE3000: welcome, the user's lists, the tone card, and the tone a NAM block plays. The logo and mark are TONE3000's
+   own files (web/t3k), shown unaltered: sized only, never recoloured or cropped. */
+dialog.t3khome { width: min(860px, 94vw); }
+.t3klogo { height: 28px; width: auto; display: block; }
+.t3klogo.big { height: 56px; margin: 8px auto 16px; }
+#t3kWelcome h2 { text-align: center; margin: 0 0 8px; }
+#t3kWelcome p { max-width: 56ch; margin: 0 auto 10px; text-align: center; }
+.t3kbar { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.t3kbar .grow, .setfoot .grow { flex: 1; }
+.t3kme { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.t3kme img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; }
+.t3kbrowse, .t3kbtn { display: inline-flex; align-items: center; gap: 6px; }
+.t3kbrowse img, .t3kbtn img { height: 16px; width: auto; }
+.t3ktabs { display: flex; gap: 4px; border-bottom: 1px solid var(--rule); margin-bottom: 10px; }
+.t3ktabs button { background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--muted); padding: 6px 12px; box-shadow: none; }
+.t3ktabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+.t3kgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; max-height: 52vh; overflow: auto; padding: 2px; }
+button.t3ktone { display: flex; flex-direction: column; align-items: stretch; text-align: left; padding: 0; overflow: hidden;
+  background: var(--card); color: var(--ink); border: 1px solid var(--rule); border-radius: 6px; box-shadow: none; white-space: normal; }
+button.t3ktone:hover { border-color: var(--ink); }
+.t3ktone .pic { aspect-ratio: 16 / 10; background: var(--night); }
+.t3ktone .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.t3ktone .info { display: flex; flex-direction: column; gap: 3px; padding: 8px; }
+.t3ktone .info b { font-size: 13px; line-height: 1.25; }
+.t3ktone .by { display: flex; align-items: center; gap: 5px; color: var(--muted); }
+.t3ktone .by img { width: 16px; height: 16px; border-radius: 50%; object-fit: cover; }
+img.t3kimg { width: 100%; max-height: 180px; object-fit: cover; border-radius: 6px; margin: 4px 0 8px; display: block; }
+img.t3kimg[hidden] { display: none; }
+.t3kdesc { max-height: 6.5em; overflow: auto; white-space: pre-line; }
+.chain .blk .t3kchip { position: absolute; left: 5px; bottom: 5px; display: flex; align-items: center; gap: 3px; }
+.chain .blk .t3kchip .pic { width: 22px; height: 22px; border-radius: 3px; object-fit: cover; }
+.chain .blk .t3kchip .mark { height: 12px; width: auto; }
+.blkt3k { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 12px; color: var(--muted); }
+.blkt3k .pic { width: 28px; height: 28px; border-radius: 4px; object-fit: cover; }
+.blkt3k .mark { height: 14px; width: auto; }
+.blkt3k a { color: var(--ink); }
+
+/* dragging a block: the others slide aside to open its new place */
+.chain > * { transition: transform .16s ease; }
+.chain .blk.dragging { opacity: .45; z-index: 2; }
+
+/* SNAP all / none for the block, with how many of the 64 per-snapshot settings are used */
+.params .snapall { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.params .snapall .hint { margin: 0; }
+
+/* category icons (web/icons): on the chain tiles, the block card and the model picker */
+img.ico { width: 14px; height: 14px; vertical-align: -3px; margin-right: 4px; object-fit: contain; }
+.chain .blk img.ico.tileico { position: absolute; left: 6px; bottom: 6px; width: 24px; height: 24px; margin: 0; pointer-events: none; }
+.chain .blk.off img.ico.tileico { opacity: .45; }
+.chain .blk .t3kchip { bottom: 34px; }
+#blkCat img.ico.big { width: 22px; height: 22px; vertical-align: -6px; margin-right: 6px; }
+
+/* footswitches folded out: bigger, over the editor (Expand / Collapse, Esc, click outside) */
+.fsexpand { margin-left: auto; margin-right: 8px; }
+.fsback { position: fixed; inset: 0; background: #0009; z-index: 40; }
+#fsCard.fsbig { position: fixed; z-index: 41; top: 70px; left: 50%; transform: translateX(-50%); width: min(980px, 94vw);
+  max-height: calc(100vh - 110px); overflow: auto; padding: 18px 20px; border-radius: 10px; background: var(--panel, #1c1c1c);
+  border: 1px solid var(--rule); box-shadow: 0 20px 60px #000b; }
+#fsCard.fsbig .switches { gap: 14px; }
+#fsCard.fsbig .sw { min-height: 130px; padding: 14px; }
+#fsCard.fsbig .swh { font-size: 13px; }
+#fsCard.fsbig .swb { font-size: 15px; padding: 8px 10px; }
+#fsCard.fsbig .led { width: 14px; height: 14px; }
+#fsCard.fsbig .sw .swname { font-size: 15px; padding: 6px 8px; }
+
+/* links to the POD Go firmware page */
+a.fwlink { color: var(--ink); text-decoration: underline; white-space: nowrap; }
+.blkfw { margin-top: 4px; font-size: 12px; }
+
+/* the built-in guide */
+dialog.guide { width: min(820px, 94vw); }
+.guidehead { display: flex; align-items: center; gap: 10px; }
+.guidehead h2 { margin: 0; }
+.guidenav { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 0 12px; padding-bottom: 10px; border-bottom: 1px solid var(--rule); font-size: 13px; }
+.guidenav a { color: var(--muted); }
+.guidenav a:hover { color: var(--ink); }
+.guidebody { max-height: 62vh; overflow: auto; padding-right: 6px; }
+.guidebody section { margin-bottom: 16px; }
+.guidebody h3 { margin: 0 0 6px; font-size: 15px; }
+.guidebody ul { margin: 0; padding-left: 18px; }
+.guidebody li { margin: 3px 0; line-height: 1.45; font-size: 13.5px; }
+.guidebody p { font-size: 13.5px; margin: 4px 0; }
+.guidehead .grow { flex: 1; }
+
+/* chain tiles: one fixed size whatever the names or free slots; the name gets two lines above a reserved icon strip */
+.chain { align-items: stretch; }
+.chain .blk { height: 100px; min-height: 0; padding: 8px 6px 34px; container-type: inline-size; }
+.chain .blk.io { padding: 0; }
+.chain .blk .nm { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  line-height: 1.2; }
+.chain .blk.empty { justify-content: flex-start; margin: 0; max-width: none; }   /* not the start screen's .empty */
+.chain .blk img.ico.tileico { left: 6px; bottom: 6px; width: 22px; height: 22px; }
+.chain .blk .t3kchip { left: 32px; bottom: 6px; }
+.chain .blk .t3kchip .pic { width: 22px; height: 22px; }
+@container (max-width: 96px) { .chain .blk .t3kchip .pic { display: none; } }
+/* the block being dragged leaves no copy behind: only the gap where it will land shows */
+.chain .blk.dragging { visibility: hidden; opacity: 1; }
+/* block actions sit in the block card's header, beside the on/off switch, so they're always in view */
+#blockCard .headside { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+#blockCard .blkacts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+#blockCard .eactions:has(#paramNote:empty) { display: none; }
+/* footswitch header: the Stomp / Hybrid switch never gets cut off; it wraps under the title if the column is narrow */
+#fsCard .sectionhead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+#fsCard .fsexpand { margin: 0 0 0 auto; }
+#fsCard .fsview { margin: 0; flex-shrink: 0; }
+#fsCard .fsview button { padding: 4px 8px; }
+
+/* ---------- 0.9.4: steady sizes and bigger type for what you edit most ---------- */
+#liveBar > div:first-of-type { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.editor h2 { font-size: 30px; }
+.chain .blk { min-height: 78px; }
+.chain .blk .cat { font-size: 10px; }
+.chain .blk .nm { font-size: 12.5px; line-height: 1.2; overflow-wrap: normal; word-break: normal; hyphens: auto; -webkit-hyphens: auto; }
+.params { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 14px 10px; }
+.params .prm { font-size: 14.5px; }
+.params .prm.knobrow label { font-size: 14.5px; }
+.params .prm.knobrow .val { font-size: 14.5px; }
+.knob .kedit { font-size: 13px; }
+.switches .sw { font-size: 13px; }
+.switches .sw .swname { font-size: 12.5px; }
+.switches .sw .swb { font-size: 11px; letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.library li button { font-size: 13.5px; }
+/* the scrollbars' room is kept whether they show or not, so a long preset doesn't narrow its column */
+.cols > main, aside.right, .library ol { scrollbar-gutter: stable; }
+
+/* 0.9.6: chain names never break mid-word (app.js shrinks a long one to fit); the settings sections get room */
+html[data-theme] body .chain .blk .nm { overflow-wrap: normal; word-break: normal; hyphens: manual; -webkit-hyphens: manual; }
+dialog.settings section + section { margin-top: 20px; }
+dialog.settings .setrow { align-items: center; flex-wrap: wrap; }
+dialog.settings select { background: var(--night); color: var(--ink); border: 1px solid var(--rule); border-radius: 6px; padding: 6px 8px; font-size: 14px; }
+/* the top bar never pushes the page wider than the window: the preset name gives way first */
+.bar { min-width: 0; }
+.file input#presetName { width: auto; flex: 0 1 210px; min-width: 110px; }
+#fileName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.actions { flex-wrap: nowrap; flex-shrink: 0; }
+.snapnote .rmsnap, #snapNote .rmsnap { margin-left: 6px; padding: 2px 8px; font-size: 12px; vertical-align: baseline; }
+
+/* 0.9.9: no live bar; the snapshot header carries only Remove 5 and 6; On/off grid sits with the chain */
+.sectionhead .snaptools { margin-left: auto; display: flex; gap: 6px; }
+.sectionhead .gridbtn { margin-left: 8px; }
+.sectionhead .dsp { margin-left: auto; }
+.onoff { margin: 0 0 12px; }
+.empty #fwNote { margin-top: 18px; }
+.empty #fwNote a { color: var(--cyan); }
+#fileName { flex: 0 1 auto; max-width: 260px; }
+.file input#presetName { flex: 0 0 168px; }
+.theme { max-width: 140px; }
+.empty #fwNote { border-left-color: var(--cyan); }
+.bar { gap: 10px; }
+.actions button { padding: 8px 10px; }
+
+/* MORF-X always in view (2026-12-20): the footswitches give way (they scroll in their own box), the MORF-X card takes
+   the rest of the rail, and its pad is the largest square that fits, so it stays inside the window at any size or text
+   scale. The pad's own corner labels sit on that square (.padsq). */
+aside.right #fsCard { flex: 0 1 auto; min-height: 0; overflow: auto; }
+aside.right .morf { flex: 1 0 auto; min-height: 300px; display: flex; flex-direction: column; }
+aside.right .morf .padwrap { flex: 1 1 0; min-height: 160px; width: 100%; height: auto; aspect-ratio: auto; }
+.padwrap { container-type: size; }
+.padsq { position: relative; width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); margin: 0 auto; }
+.padsq #pad, aside.right .morf .padsq #pad { width: 100%; height: 100%; }
+.morfacts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
+.morfacts .mxview { margin-right: auto; }
+.corner.mine, .centre.mine { color: var(--cyan, #5fe0db); }
+.corner.mine::before, .centre.mine::before { content: "● "; }
+/* the MORF-X dialogs */
+.morfdlg .mxgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+.morfdlg .mxgrid button { display: grid; gap: 3px; text-align: left; padding: 9px 10px; min-height: 58px; }
+.morfdlg .mxgrid button.on { outline: 2px solid var(--cyan, #5fe0db); outline-offset: -2px; }
+.morfdlg .mxgrid small { font: 500 10.5px/1.2 var(--mono); opacity: .75; }
+.morfdlg .mxgrid .mine small { color: var(--cyan, #5fe0db); opacity: 1; }
+.morfdlg .mxlist { display: grid; gap: 6px; margin: 10px 0; }
+.morfdlg .mxlist > div { display: flex; gap: 8px; align-items: center; justify-content: space-between; border: 1px solid var(--rule); border-radius: 8px; padding: 8px 10px; }
+.morfdlg .mxlist small { font: 500 11px/1.3 var(--mono); opacity: .75; }
+.morfdlg table { width: 100%; border-collapse: collapse; font: 12px/1.3 var(--mono); margin: 6px 0; }
+.morfdlg td, .morfdlg th { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--rule); }
+.morfdlg td.ch { color: var(--cyan, #5fe0db); font-weight: 700; }
+.morfdlg input[type=text] { width: 100%; box-sizing: border-box; }
+.mblist li.namnote, .models li.namnote { font-size: 11.5px; line-height: 1.4; color: var(--muted); padding: 2px 8px 8px; }
+.mblist li.mxfavhead { font: 600 10.5px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--cyan, #5fe0db); padding: 8px 6px 4px; }
+.morfacts [hidden] { display: none !important; }
+
+/* the start view (2026-12-20): the main layout, empty, ready to connect */
+.empty.start { max-width: none; margin: 0; display: grid; gap: 12px; align-content: start; }
+.empty.start[hidden] { display: none; }   /* gone once a preset opens */
+.startcard { background: var(--panel); border: 1px solid var(--rule); border-radius: var(--r, 10px); padding: 12px 14px; }
+.startsnaps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.startsnaps span { border: 1px dashed var(--rule); border-radius: 8px; padding: 12px 10px; font: 600 12px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); opacity: .6; }
+.startchain { display: flex; align-items: center; gap: 0; padding: 14px 0 8px; }
+.startchain b { flex: none; border: 1px solid var(--rule); border-radius: 8px; padding: 14px 12px; font: 600 11px/1 var(--mono); color: var(--muted); }
+.startchain i { flex: 1 1 0; height: 1px; background: var(--rule); position: relative; }
+.startchain i::after { content: ""; position: absolute; right: -8px; top: -8px; width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--rule); background: var(--panel); }
+.startchain i:last-of-type::after { display: none; }
+.startmain { padding: 26px 24px; }
+.startmain h2 { margin: 4px 0 8px; }
+.startmain .hint { max-width: 60ch; }
+.startmain .row { display: flex; gap: 10px; margin: 16px 0 4px; }
+
+/* MORF-X: rename a point on the pad (double-click its name), 2026-12-21 */
+.corner.nameable, .centre.nameable { pointer-events: auto; cursor: text; border-radius: 4px; padding: 1px 3px; margin: -1px -3px; }
+.corner.nameable:hover, .centre.nameable:hover { background: rgba(255,255,255,.06); }
+.corner.editing, .centre.editing { background: var(--bg, #100e1f); color: var(--text, #fff); outline: 1px solid var(--cyan, #5fe0db); max-width: none; white-space: nowrap; user-select: text; z-index: 2; }
+.corner.editing::before, .centre.editing::before { content: none; }
+.morfdlg .mxnamelab { display: block; margin-top: 10px; font-size: 12px; color: var(--muted); }
+.morfdlg .mxnamelab input { display: block; width: 100%; margin-top: 4px; }
+
+/* tidy blocks (2026-12-21): no on/off dot, no NAM label on the tiles */
+.chain .blk .dot { display: none !important; }
+.blk.nam .nm::after { content: none !important; display: none !important; }
+
+/* the preset list's right-click menu */
+.ctxmenu { position: fixed; z-index: 1000; min-width: 170px; max-width: 280px; padding: 4px; display: grid; gap: 1px;
+  background: var(--panel); color: var(--ink); border: 1px solid var(--rule); border-radius: var(--r-sm, 7px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .35); }
+.ctxmenu .ctxhead { padding: 4px 8px 6px; font: 600 10.5px var(--mono); letter-spacing: .04em; color: var(--muted);
+  border-bottom: 1px solid var(--rule); margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ctxmenu button { all: unset; box-sizing: border-box; display: block; width: 100%; padding: 6px 10px; border-radius: 5px;
+  font: 13px var(--body, system-ui); color: var(--ink); cursor: default; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ctxmenu button:hover:not([disabled]), .ctxmenu button:focus-visible { background: color-mix(in srgb, var(--cyan) 18%, transparent); }
+.ctxmenu button[disabled] { color: var(--muted); opacity: .55; }
+
+/* the IR manager (POD Go) */
+.dialog.irmgr { width: min(560px, 92vw); }
+.irmgr .irlist { list-style: none; margin: 8px 0; padding: 0; max-height: min(52vh, 460px); overflow: auto; border: 1px solid var(--rule); border-radius: var(--r-sm, 7px); }
+.irmgr .irlist button { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 3.2em 1fr auto; gap: 8px; width: 100%; padding: 4px 10px; font: 13px var(--body, system-ui); color: var(--ink); cursor: default; }
+.irmgr .irlist button .n { font: 11.5px var(--mono); color: var(--muted); text-align: right; }
+.irmgr .irlist button .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.irmgr .irlist button .use { font-size: 11px; color: var(--cyan); }
+.irmgr .irlist button.free .nm { color: var(--muted); font-style: italic; }
+.irmgr .irlist button:hover { background: color-mix(in srgb, var(--cyan) 10%, transparent); }
+.irmgr .irlist button.sel { background: color-mix(in srgb, var(--cyan) 22%, transparent); }
+.irmgr .irbtns { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+/* drag and drop: the row under the pointer says what letting go does */
+.library li button[draggable="true"], .irmgr .irlist button[draggable="true"] { cursor: grab; -webkit-user-drag: element; }   /* the IR rows start from "all: unset", which turns dragging off */
+#libList li.dragged, .irmgr .irlist li.dragged { opacity: .45; }
+#libList li, .irmgr .irlist li { position: relative; }
+#libList li.dropto button, .irmgr .irlist li.dropto button { background: color-mix(in srgb, var(--cyan) 24%, transparent); box-shadow: inset 0 0 0 1px var(--cyan); }
+#libList li.dropto::after, .irmgr .irlist li.dropto::after { content: attr(data-say); position: absolute; right: 8px; top: 50%; transform: translateY(-50%); pointer-events: none; padding: 2px 7px; border-radius: 5px;
+  background: var(--cyan); color: var(--accent-ink); font: 600 10.5px/1.3 var(--mono); white-space: nowrap; }
+/* the NAM capture's input level, under the capture picker */
+.caplevel { flex-basis: 100%; margin: 6px 0 0; font-size: 12px; line-height: 1.4; }
+.caplevel.uncal { color: var(--warn, #e0a85f); }
+
+/* putting presets back from a backup */
+.dialog.restore { width: min(620px, 94vw); }
+.restore ul { list-style: none; margin: 0 0 8px; padding: 0; height: min(46vh, 400px); overflow-y: scroll; border: 1px solid var(--rule); border-radius: var(--r-sm, 7px); }
+.restore .rshead, .restore li label { display: grid; grid-template-columns: 18px 38px minmax(0, 1fr) minmax(0, 1fr) 84px; gap: 10px; align-items: center; padding: 5px 10px; font-size: 13px; }
+.restore .rshead { padding-right: 25px; font-size: 11px; color: var(--muted); }
+.restore li label:hover { background: color-mix(in srgb, var(--cyan) 10%, transparent); }
+.restore li input { width: 14px; height: 14px; margin: 0; }
+.restore li span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.restore li .n { font: 11.5px var(--mono); color: var(--muted); }
+.restore li .now { color: var(--muted); }
+.restore li .why { font-size: 11.5px; color: var(--warn, #e0a85f); text-align: right; }
+#rs-n { min-height: 1.4em; margin: 0; font-size: 12.5px; }
+
+/* the demo: which pedal to pretend */
+.demodlg { width: min(860px, 92vw); padding: 22px 24px; border: 1px solid var(--rule); border-radius: var(--r, 10px); background: var(--panel); color: inherit; }
+.demodlg::backdrop { background: rgba(0, 0, 0, .55); }
+.demodlg h2 { margin: 0 0 6px; }
+.demolist { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 16px 0; }
+.demolist button { display: grid; grid-template-rows: 84px 22px auto; justify-items: center; align-items: center; gap: 6px; height: auto; padding: 12px 10px; text-align: center; white-space: normal; }
+.demolist img { max-width: 100%; max-height: 84px; object-fit: contain; }
+.demolist b { font-size: 13.5px; line-height: 22px; }
+.demolist span { align-self: start; font-size: 12px; font-weight: 400; line-height: 1.35; opacity: .8; }
+.demodlg .row { display: flex; justify-content: flex-end; }
+@media (max-width: 720px) { .demolist { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.demohint { margin-top: 14px; }
