@@ -77,7 +77,7 @@ among all six was tried on a real HX Stomp on 2027-01-01. The app's demo has one
 
 To see it without a pedal: start the app with `npm start`, click **Demo** and pick **HX Stomp with HXtra**.
 
-Tried on a real HX Stomp on 2027-01-01, with one preset. Back up first, and use a copy of a preset:
+Tried on a real HX Stomp on 2027-01-01, with two presets. Back up first, and use a copy of a preset:
 
 ```sh
 COMPANION_STOMP=1 COMPANION_STOMP_EDIT=1 npm start
@@ -90,7 +90,7 @@ COMPANION_STOMP=1 COMPANION_STOMP_EDIT=1 npm start
 - **Save to device** has the pedal save what it is playing, with all its snapshots. The app first keeps a copy of what was in the
   slot, and reads the slot back afterwards. You can also save on the pedal, or load the preset again to drop your changes.
 - Anything else, such as adding a block, isn't sent: the app puts the preset back as it was.
-- Recoloring a snapshot, and saving to another slot than the one playing, have only run on the demo pedal so far.
+- After a switch of snapshot the pedal can count the preset as changed, so the app may ask before it loads another.
 - It needs an HXtra build that answers command `0x65`. Otherwise the app stays look-only.
 
 ## HXtra build options

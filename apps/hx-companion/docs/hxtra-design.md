@@ -198,8 +198,8 @@ Phases 1, 2 and 4 need none of these.
   After it the pedal updates the block's footswitch light in the preset by itself. After a knob that a pedal or switch controls, it
   copies the value into the snapshot playing. `web/edits.js` allows for both, or undo would be refused.
 - **Run by us on an HX Stomp:** reading presets and showing and switching all six snapshots, and knobs, block on/off and single-block
-  reads (`0x2d`) in snapshots 1 and 2. Editing 4–6, names, and
-  the pedal's own save (`0x46`) were run once on one preset.
+  reads (`0x2d`) in snapshots 1 and 2. Editing 4–6, names,
+  colours and the pedal's own save (`0x46`) were run on two presets.
 - **Seen there, and allowed for:** 4–6 are made as copies of 1–3. A change of snapshot is told as knob changes first (`0x1e`), before
   anything says it changed, so the app asks which one plays before it believes one. The controllers (section 4) come in the opposite
   order in the preset as it plays and as saved. Message 22 (a global setting) can come ten times a second with nobody touching it.

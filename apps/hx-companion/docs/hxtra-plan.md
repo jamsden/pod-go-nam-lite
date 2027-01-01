@@ -35,7 +35,8 @@ the rest never happens.
 - [x] More Blocks presets: detect and show the banner.
 - [x] `asLoaded`: accept `0x64` and `0x65`.
 - [x] Explain the 11 or 13 footswitch rows: 3.80 writes 11, older firmware wrote 13 (see the design).
-- [x] Open a preset with snapshots 4–6 from a real Stomp: shown and switched live, 2027-01-01. Values still to check: in that preset 4–6 were copies of 1–3.
+- [x] Open a preset with snapshots 4–6 from a real Stomp: shown and switched live, 2027-01-01. Values checked
+      too, with a knob set differently in snapshot 5.
 
 **Tests:** made-up presets with and without each section, cut short, and with an unknown version; every added model and knob;
 unchanged save is byte-identical; other pedals' presets unaffected.
@@ -50,7 +51,7 @@ unchanged save is byte-identical; other pedals' presets unaffected.
       write are still refused.
 - [x] Detect HXtra; treat refusal as unknown and keep the connection.
 - [x] Ask for the live bank before reading the edit buffer. Also ask every 1.5 seconds, as a change of bank may not be announced.
-- [ ] Add **Read live**.
+- [ ] Add **Read live**. Not built, and only look-only mode would use it: with editing on, the snapshot playing is read block by block.
 - [x] Switch among six snapshots. Since 2027-01-01 4–6 always show; only picking one creates them, not looking.
 - [x] Extend the pretend pedal in `web/demo.js` with an HXtra Stomp.
 
@@ -82,25 +83,29 @@ with HX Edit.
 Uses what HXtra `next` has today. What the connected firmware allows is decided in one place, `can()` in `web/hxtra.js`, so if
 HXtra gains F1–F3 that is where the app learns of it. Each step is proven on **one spare preset** before the next begins.
 
-- [ ] 4a. Single knobs and block on/off in all six snapshots, not saved. Built 2027-01-01. Works in all six
+- [x] 4a. Single knobs and block on/off in all six snapshots, not saved. Built 2027-01-01. Works in all six
       snapshots of a real HX Stomp. Off unless started with `COMPANION_STOMP_EDIT=1`.
-      To check on the pedal:
+      Checked on the pedal:
   - [x] knobs (`0x1e`) and block on/off (`0x29`) work, and the preset read back has the footswitch light following its block
   - [x] reading single blocks (`0x2d`) works in 1–3
   - [x] reading single blocks shows unsaved changes in 4–6 (whether it can be heard was not listened for)
-  - [ ] a preset with unused snapshots (most have some) behaves the same: the test preset used all three
+  - [x] a preset with unused snapshots (most have some) behaves the same
   - [x] changes in 4–6 stay in that snapshot after a save; 1–3 are unchanged
-- [ ] 4b. Renames and colours of snapshots, with HXtra's own `0x65`. Built 2027-01-01. Names work on a real HX
-      Stomp; **colours only on the demo pedal so far**. All six
+- [x] 4b. Renames and colours of snapshots, with HXtra's own `0x65`. Built 2027-01-01. Both work on a real HX Stomp. All six
       snapshots now show in every preset (asked for by the user), so picking 4–6 makes them, as the footswitch does.
-- [ ] 4c. Save, with the copy, the read-back and the comparison. Built 2027-01-01 with the pedal's own save (`0x46`), so no preset is
-      written back to it. Saved once on a real HX Stomp, all six read back right; **to another slot only on the demo pedal so far**. Tell HX-Companion's author before proposing it, so work isn't done twice.
+- [x] 4c. Save, with the copy, the read-back and the comparison. Built 2027-01-01 with the pedal's own save (`0x46`), so no preset is
+      written back to it. Works on a real HX Stomp: in the same slot with all six, and to another slot with a preset that had only 1–3.
+- [ ] Tell HX-Companion's author about 4a–4c before proposing them, so work isn't done twice.
 - [ ] 4d. Whole-preset writes: add, remove and move blocks. All six snapshots must change together, because they refer to blocks by
-      position. Start from the stored preset, and only when the pedal has no unsaved changes.
+      position. Start from the stored preset, and only when the pedal has no unsaved changes. A preset
+      sent whole (`0x15`) came back with its unused snapshots 2 and 3 marked used (seen 2027-01-01).
 - [ ] 4e. Whole-pedal backup and restore, including 4–6: turn on stored reads for the Stomp (`quickRead`), with no silent fallback.
 
-**Must pass before 4c is on by default:** 50 saves in a row on the spare preset with sections `0x64` and `0x65` identical each time;
-a pulled USB cable during a save leaves a usable copy; v1.2.1 and stock are refused.
+**Must pass before 4c is on by default:**
+
+- [ ] 50 saves in a row on the spare preset, with sections `0x64` and `0x65` identical each time
+- [ ] a pulled USB cable during a save leaves a usable copy
+- [ ] v1.2.1 and stock are refused
 
 ## Phase 5: extras
 
