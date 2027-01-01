@@ -1,6 +1,7 @@
 # HXtra support in HX-Companion
 
-Status: decisions agreed 2027-01-01. Phase 0 is done. Phase 1 is built and tested with made-up presets, not yet with a real one.
+Status: decisions agreed 2027-01-01. Phase 0 is done. Phase 1 is built, and all six snapshots show and switch on a real HX Stomp.
+Phase 2 (look-only on the pedal) is under way.
 
 | Document | Read it for |
 |---|---|
@@ -9,6 +10,67 @@ Status: decisions agreed 2027-01-01. Phase 0 is done. Phase 1 is built and teste
 
 Based on HX-Companion 1.1.1 (`4ab06a5`) and HXtra `next` (`fe9f0a7`, 31 December 2026). `next` is not released and is
 still changing, so check the facts marked with a command or address again when v2.0.0 is out.
+
+## Try it on an HX Stomp
+
+The app is **look-only** with an HX Stomp: it can't edit or save to it. Clicking a preset or snapshot in the app does
+switch the pedal, and that drops unsaved edits there.
+
+### 1. Back up
+
+- **Everything:** in HX Edit, choose **File > Create Backup...**. This includes IRs and global settings, but only snapshots
+  1-3 of each preset.
+- **Presets with snapshots 4-6:** use `tools/read-stomp.py`, which only reads from the pedal. It needs a checkout of HXtra
+  and a new folder for the output, and doesn't copy IRs or global settings. Quit HX Edit and HX-Companion, then run this
+  in `apps/hx-companion`:
+
+```sh
+pip install pyusb msgpack libusb-package
+python3 tools/read-stomp.py <new folder> --hxtra <HXtra checkout>
+```
+
+### 2. Install the firmware
+
+You need an HXtra `.hxf` (see [HXtra build options](#hxtra-build-options)) and the stock 3.80.0 `.hxf`, in case you have to
+go back. HXtra is unofficial, and builds of `next` are unreleased: install them at your own risk.
+
+1. Quit HX Edit and HX-Companion.
+2. Open Line 6 Updater, sign in and select the HX Stomp.
+3. Click **Choose File** and pick the HXtra `.hxf`.
+4. Don't disconnect the power or USB until it finishes.
+
+HXtra says installing doesn't erase presets.
+
+**If the pedal stops at the startup screen:** hold **Page Right** while powering on, then install the stock `.hxf` with
+Line 6 Updater. See [HXtra's recovery steps](https://wisemandenny.github.io/hxtra/web/#recovery).
+
+### 3. Make a test preset
+
+1. Copy a preset to an empty slot on the pedal.
+2. In Snapshot footswitch mode, hold **FS2** for a second to reach snapshots 4-6. Holding **FS1** goes back to 1-3.
+3. Select snapshot 4, change something obvious, such as turning a block off, and save.
+
+### 4. Run the app
+
+You need Node.js. In `apps/hx-companion`:
+
+```sh
+npm ci                        # the first time only
+COMPANION_STOMP=1 npm start
+```
+
+`COMPANION_STOMP=1` lets the app connect to an HX Stomp or HX Stomp XL, and to nothing else. Released copies of
+HX-Companion don't have the HXtra changes.
+
+1. Quit HX Edit and Line 6 Updater, then click **Connect** in the app.
+2. Click the test preset. Check that snapshots 4-6 appear and that snapshot 4 shows your change.
+3. Check a NAM preset, and one with a compressor: its added meter knobs should have names.
+
+4. Switch among all six snapshots, on the pedal and in the app: each should follow the other within about two seconds.
+
+Snapshots 4-6 are shown **as last saved**, because HXtra doesn't send their unsaved changes. New ones appear once the preset
+is saved on the pedal. This needs an HXtra build that answers command `0x65` (`next`; v1.2.1 doesn't). Switching
+among all six was tried on a real HX Stomp on 2027-01-01. The app's demo has one too: **HX Stomp with HXtra**.
 
 ## HXtra build options
 

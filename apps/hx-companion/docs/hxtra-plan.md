@@ -34,7 +34,7 @@ Phase 3 can run beside 1 and 2. After Phase 2 there is something useful even if 
 - [x] More Blocks presets: detect and show the banner.
 - [x] `asLoaded`: accept `0x64` and `0x65`.
 - [x] Explain the 11 or 13 footswitch rows: 3.80 writes 11, older firmware wrote 13 (see the design).
-- [ ] Open a preset with snapshots 4–6 from a real Stomp.
+- [x] Open a preset with snapshots 4–6 from a real Stomp: shown and switched live, 2027-01-01. Values not yet compared one by one.
 
 **Tests:** made-up presets with and without each section, cut short, and with an unknown version; every added model and knob;
 unchanged save is byte-identical; other pedals' presets unaffected.
@@ -45,12 +45,13 @@ unchanged save is byte-identical; other pedals' presets unaffected.
 
 - [x] Before any firmware change, read every stored preset from the Stomp: done 2027-01-01 on v1.2.1 with `tools/read-stomp.py`,
       126 presets, read twice with the same result. None has snapshots 4–6. To test the app with them: `HX_PRESETS=folder npm test`.
-- [ ] Gate: allow `0x04`, and `0x65` **only** with no parameters or exactly `{0x5c: n}`. Test that renames, colours and every
+- [x] Gate: allow `0x04`, and `0x65` **only** with no parameters or exactly `{0x5c: n}`. Test that renames, colours and every
       write are still refused.
-- [ ] Detect HXtra; treat refusal as unknown and keep the connection.
-- [ ] Ask for the live bank before reading the edit buffer; add **Read live**.
-- [ ] Switch among six snapshots. Offer 4–6 only if they exist, so that looking never creates them.
-- [ ] Extend the pretend pedal in `web/demo.js` with an HXtra Stomp.
+- [x] Detect HXtra; treat refusal as unknown and keep the connection.
+- [x] Ask for the live bank before reading the edit buffer. Also ask every 1.5 seconds, as a change of bank may not be announced.
+- [ ] Add **Read live**.
+- [x] Switch among six snapshots. Offer 4–6 only if they exist, so that looking never creates them.
+- [x] Extend the pretend pedal in `web/demo.js` with an HXtra Stomp.
 
 **Firmware for the trial:** HXtra `next`. Running it from RAM needs Line 6's stock 3.80.0 installed, so if HXtra is installed on
 your pedal now, that means putting stock back first. The alternative is to install a `next` build. Your choice, after a backup
