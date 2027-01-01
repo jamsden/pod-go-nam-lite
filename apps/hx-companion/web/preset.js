@@ -4,6 +4,7 @@
 (function (root) {
   'use strict';
   var C = (typeof require === 'function' && typeof module !== 'undefined') ? require('./codec.js') : root.PGCodec;
+  var X = (typeof require === 'function' && typeof module !== 'undefined') ? require('./hxtra.js') : root.PGHxtra;
   var get = C.get, set = C.set, plain = C.plain;
 
   var SNAP_CTRL = 11;               // POD Go: controller 11 = snapshots. Each unit's snapshot controller is the last one
@@ -54,6 +55,7 @@
       : stomp ? { n: 20, dsps: 1, cols: 8, out: 9, split: 10, merge: 19, device: 'stomp' } : null;
     this.snapCtrl = fx ? 10 : stomp ? 9 : two ? 19 : SNAP_CTRL;
     if (fx) { this.fixSnapTable(); this.unfoldSix(); }
+    if (stomp) this.unfoldBank();
   }
   // HX-Companion up to 1.0.8 put the HX Effects' per-snapshot knobs under controller 11, which that unit doesn't have
   // (its table ends at 10), so they never followed the snapshots. A file saved like that is put right as it opens.
@@ -115,7 +117,7 @@
   // Record (0x26c bytes): 22 on/off bytes (1 = off), 64 value rows of 7 at 0x2c [slot, type 1 bool 2 int 3 float, value LE, flag], 12 footswitch rows
   // of 9 at 0x1ec [id, 7 bytes, flag], used 0x258, named 0x259, tempo 0x25c, colour 0x260, name 0x261 (11). Checked against the firmware's own
   // writer and reader run in an emulator (test/six-hx.test.js).
-  var HR = { size: 0x26c, rows: 0x2c, fs: 0x1ec, used: 0x258, named: 0x259, tempo: 0x25c, colour: 0x260, name: 0x261 };
+  var HR = { size: 0x26c, rows: 0x2c, fs: 0x1ec, used: 0x258, named: 0x259, tempo: 0x25c, colour: 0x260, name: 0x261, nfs: 12, grid: 22 };
   Preset.prototype.unfoldSix = function () {
     var sec = this.snapSec(), b = get(sec, 14), list = get(sec, 10), u = b && b.v; if (!u || !list || list.t !== 'arr' || list.a.length !== 4) return;
     var mask = u[1], cnt = (mask >> 1 & 1) + (mask >> 2 & 1); if (u[0] !== 3 || u[2] || !cnt || mask & ~6 || u.length !== 6 + cnt * HR.size) return;   // as the firmware's reader checks it
@@ -124,11 +126,57 @@
     if (plain(get(sec, 6)) === 3 && (u[3] === 4 || u[3] === 5) && list.a[u[3]]) C.set(sec, 6, like(get(sec, 6), u[3]));
     sec.e = sec.e.filter(function (kv) { return kv[0].v !== 14; });
   };
+  // ---- snapshots 4 to 6 on an HX Stomp with HXtra (hxtra.js): a section of their own, 0x64. Here they are the fourth to sixth of the
+  // snapshot list, as on the HX Effects, and saving puts them back: only what was changed is written over the bytes that were read.
+  // What can't be read (another version, an XL's) stays in the preset untouched and isn't shown.
+  Preset.prototype.unfoldBank = function () {
+    var sec = this.snapSec(), node = get(this.sec, X.KEY_SNAPS), list = get(sec, 10), b = node && node.t === 'bin' && X.parseBank(node.v);
+    if (!b || !list || list.t !== 'arr' || list.a.length !== X.SNAPS || get(list.a[2], 1).a.length < X.REC.nfs) return;
+    var n = plain(get(sec, 8)) || 0, self = this, as = list.a[2], cur = plain(get(sec, 6));
+    this.bank = { node: node, orig: node.v, as: copyNode(as), n: n, recs: b.recs };
+    b.recs.forEach(function (r) { list.a.push(self.fromRaw(r, as, n, X.REC)); });
+    if (b.live && cur >= 0 && cur < X.SNAPS) set(sec, 6, like(get(sec, 6), cur + X.SNAPS));
+  };
+  Preset.prototype.foldBank = function (fn) {
+    var sec = this.snapSec(), list = get(sec, 10), all = list.a, cur = plain(get(sec, 6)), b = this.bank, self = this;
+    var recs = b.recs.map(function (r, i) {
+      var was = self.toRaw(self.fromRaw(r, b.as, b.n, X.REC), X.REC), now = self.toRaw(all[X.SNAPS + i], X.REC), out = r.slice(), H = X.REC;
+      // field by field, each written whole: a row that was free holds leftovers that a new value must not keep
+      var put = function (at, size) { for (var k = at; k < at + size; k++) if (now[k] !== was[k]) { out.set(now.subarray(at, at + size), at); return true; } return false; };
+      for (var g = 0; g < H.grid; g++) put(g, 1);
+      for (var j = 0; j < SNAP_ROWS; j++) put(H.rows + 7 * j, 7);
+      for (var f = 0; f < H.nfs; f++) put(H.fs + 9 * f, 9);
+      put(H.used, 1); put(H.named, 1); put(H.tempo, 4); put(H.colour, 1);
+      if (put(H.name, 11)) out[H.named] = 1;         // else the pedal goes on showing its number
+      return out;
+    });
+    try {
+      list.a = all.slice(0, X.SNAPS); if (cur >= X.SNAPS) set(sec, 6, like(get(sec, 6), cur - X.SNAPS));
+      b.node.v = X.buildBank(b.orig, cur >= X.SNAPS, recs);
+      return fn(this.p);
+    } finally { list.a = all; b.node.v = b.orig; if (cur >= X.SNAPS) set(sec, 6, like(get(sec, 6), cur)); }
+  };
+  // what shows that HXtra saved this preset, or null. rows: 'serial' or 'tail' when More Blocks runs path B after path A, in all or in part
+  Preset.prototype.hxtra = function () {
+    if (!this.lay || this.lay.device !== 'stomp') return null;
+    var s = get(this.sec, X.KEY_SNAPS), c = get(this.sec, X.KEY_COLOUR), io = this.io().output, di = io && io.length > 3 && typeof io[3] === 'number' ? io[3] : null;
+    var own = this.blocks().some(function (b) { return !b.empty && !!X.block(b.model, b.values.length); }), rows = this.rowsInLine();
+    if (!s && !c && !own && !rows && di === null) return null;
+    return { snaps: !!this.bank, unread: !!s && !this.bank, colour: c && c.t === 'bin' ? X.parseColour(c.v) : null, rows: rows, diBlend: di };
+  };
+  Preset.prototype.rowsInLine = function () {
+    var r = this.lay && this.lay.device === 'stomp' ? plain(get(get(this.sec, 0), 21)) : 0;
+    return r & 0x10 ? 'serial' : r & 0x20 ? 'tail' : null;
+  };
+  Preset.prototype.noRowsInLine = function () {
+    if (this.rowsInLine()) throw new Error('this preset runs its two rows one after the other (HXtra\'s More Blocks), which can\'t be rearranged here yet');
+  };
   // the preset as the unit has it, for as long as fn runs
   Preset.prototype.folded = function (fn) {
+    if (this.bank) return this.foldBank(fn);
     var sec = this.snapSec(), list = get(sec, 10);
     if (!this.lay || this.lay.device !== 'hxfx' || !list || list.t !== 'arr' || list.a.length <= 4) return fn(this.p);
-    var all = list.a, e = sec.e, cur = plain(get(sec, 6)), extra = all.slice(4), recs = extra.filter(Boolean).map(this.toRaw), mask = (extra[0] ? 2 : 0) | (extra[1] ? 4 : 0);
+    var all = list.a, e = sec.e, cur = plain(get(sec, 6)), extra = all.slice(4), recs = extra.filter(Boolean).map(function (m) { return Preset.prototype.toRaw(m); }), mask = (extra[0] ? 2 : 0) | (extra[1] ? 4 : 0);
     if (recs.length && (e.length !== 6 || sec.f !== null)) throw new Error('this preset\'s snapshot section isn\'t one that can carry snapshots 5 and 6');
     try {
       list.a = all.slice(0, 4); if (cur > 3) C.set(sec, 6, like(get(sec, 6), 3));
@@ -141,37 +189,40 @@
     } finally { list.a = all; sec.e = e; if (cur > 3) C.set(sec, 6, like(get(sec, 6), cur)); }
   };
   // a record as a snapshot of the list, shaped like `as` (snapshot 4). Rows past the preset's n controllers are free, whatever they hold.
-  Preset.prototype.fromRaw = function (r, as, n) {
+  Preset.prototype.fromRaw = function (r, as, n, H) {
+    H = H || HR;
     var m = copyNode(as), dv = new DataView(r.buffer, r.byteOffset, r.byteLength), name = '';
     get(m, 3).a.forEach(function (x, g) { x.a[1] = r[g] === 0; });
     get(m, 2).a.forEach(function (row, j) {
-      var q = HR.rows + 7 * j, t = r[q + 1], used = j < n && r[q] < 64;
+      var q = H.rows + 7 * j, t = r[q + 1], used = j < n && r[q] < 64;
       row.a[0] = used && r[q + 6] === 1; row.a[1] = like(row.a[1], used ? r[q] : 64);
       row.a[2] = !used ? null : t === 1 ? r[q + 2] !== 0 : t === 2 ? { t: 'int', v: dv.getInt32(q + 2, true), f: null } : t === 3 ? f32node(dv.getFloat32(q + 2, true)) : null;
     });
     get(m, 1).a.forEach(function (x, i) {
-      var q = HR.fs + 9 * i; x.a[0] = like(x.a[0], r[q]); x.a[1] = r[q + 8] === 1;
+      if (i >= H.nfs) return;
+      var q = H.fs + 9 * i; x.a[0] = like(x.a[0], r[q]); x.a[1] = r[q + 8] === 1;
       x.a[2].a = x.a[2].a.map(function (old, k) { return { t: 'int', v: r[q + 1 + k], f: r[q + 1 + k] > 127 ? 0xcc : null }; });
     });
-    for (var c = 0; c < 10 && r[HR.name + c]; c++) name += String.fromCharCode(r[HR.name + c]);
-    C.set(m, 0, r[HR.used] === 1); C.set(m, 4, asStr(get(m, 4), name)); C.set(m, 5, f32node(dv.getFloat32(HR.tempo, true)));
-    C.set(m, 12, { t: 'int', v: r[HR.colour], f: null }); C.set(m, 14, r[HR.named] === 1);
+    for (var c = 0; c < 10 && r[H.name + c]; c++) name += String.fromCharCode(r[H.name + c]);
+    C.set(m, 0, r[H.used] === 1); C.set(m, 4, asStr(get(m, 4), name)); C.set(m, 5, f32node(dv.getFloat32(H.tempo, true)));
+    C.set(m, 12, { t: 'int', v: r[H.colour], f: null }); C.set(m, 14, r[H.named] === 1);
     return m;
   };
-  Preset.prototype.toRaw = function (m) {
-    var r = new Uint8Array(HR.size), dv = new DataView(r.buffer), name = C.cstr(plain(get(m, 4)) || '');
+  Preset.prototype.toRaw = function (m, H) {
+    H = H || HR;
+    var r = new Uint8Array(H.size), dv = new DataView(r.buffer), name = C.cstr(plain(get(m, 4)) || '');
     get(m, 3).a.forEach(function (x, g) { r[g] = x.a[1] ? 0 : 1; });
-    var rows = get(m, 2).a, fs = get(m, 1).a; if (rows.length !== 64 || fs.length !== 12 || get(m, 3).a.length !== 22) throw new Error('a snapshot of this preset isn\'t laid out as expected');
+    var rows = get(m, 2).a, fs = get(m, 1).a; if (rows.length !== 64 || (H === HR ? fs.length !== H.nfs : fs.length < H.nfs) || get(m, 3).a.length !== H.grid) throw new Error('a snapshot of this preset isn\'t laid out as expected');
     rows.forEach(function (row, j) {
-      var q = HR.rows + 7 * j, slot = plain(row.a[1]), v = row.a[2]; r[q] = slot; if (slot === 64 || v === null || v === undefined) return;
+      var q = H.rows + 7 * j, slot = plain(row.a[1]), v = row.a[2]; r[q] = slot; if (slot === 64 || v === null || v === undefined) return;
       if (v === true || v === false) { r[q + 1] = 1; r[q + 2] = v ? 1 : 0; }
       else if (v.t === 'int') { r[q + 1] = 2; dv.setInt32(q + 2, v.v, true); }
       else { r[q + 1] = 3; dv.setFloat32(q + 2, v.v, true); }
       r[q + 6] = row.a[0] ? 1 : 0;
     });
-    fs.forEach(function (x, i) { var q = HR.fs + 9 * i; r[q] = plain(x.a[0]); x.a[2].a.forEach(function (y, k) { r[q + 1 + k] = plain(y); }); r[q + 8] = x.a[1] ? 1 : 0; });
-    r[HR.used] = plain(get(m, 0)) ? 1 : 0; r[HR.named] = plain(get(m, 14)) ? 1 : 0; dv.setFloat32(HR.tempo, plain(get(m, 5)) || 120, true); r[HR.colour] = plain(get(m, 12)) || 0;
-    for (var c = 0; c < Math.min(10, name.length); c++) r[HR.name + c] = name.charCodeAt(c);
+    fs.slice(0, H.nfs).forEach(function (x, i) { var q = H.fs + 9 * i; r[q] = plain(x.a[0]); x.a[2].a.forEach(function (y, k) { r[q + 1 + k] = plain(y); }); r[q + 8] = x.a[1] ? 1 : 0; });
+    r[H.used] = plain(get(m, 0)) ? 1 : 0; r[H.named] = plain(get(m, 14)) ? 1 : 0; dv.setFloat32(H.tempo, plain(get(m, 5)) || 120, true); r[H.colour] = plain(get(m, 12)) || 0;
+    for (var c = 0; c < Math.min(10, name.length); c++) r[H.name + c] = name.charCodeAt(c);
     return r;
   };
   // The unit keeps its controller assignments (EXP pedals, snapshot knobs...) numbered 0..n-1, in every snapshot's
@@ -211,7 +262,7 @@
     // Line 6's own HX Effects presets leave an EXP pedal that only switches a block on out of the count (20 of the 99 on the owner's unit, 2026-12-29)
     if (this.helix && cnt !== undefined && cnt !== null && plain(cnt) === used.length) n = used.length;
     if (cnt !== undefined && cnt !== null && plain(cnt) !== n) return true;
-    for (var v = 0, ns = this.snapCount(); v < ns && !bad; v++) {
+    for (var v = 0, ns = this.bank ? X.SNAPS : this.snapCount(); v < ns && !bad; v++) {   // HXtra's 4 to 6 may lag behind: it puts them in step itself
       var w = this.where(v);
       if (!w) continue;
       if (w.msg !== undefined) {
@@ -268,6 +319,7 @@
     return {
       grid: i, empty: false, model: plain(get(id, 25)), cab: plain(get(id, 26)), kind: plain(get(body, 9)),
       enabled: get(body, 10) === true, uuid: get(body, 27) ? C.cstr(get(body, 27).v) : null,
+      own: plain(get(get(body, 11), 3)),             // how many of them are the model's own (knobs(), below)
       values: vals.map(plain),
       types: vals.map(function (v) { return v === true || v === false ? 'bool' : v && v.t === 'int' ? 'int' : 'float'; })
     };
@@ -835,7 +887,7 @@
     if (lists && lists.t === 'arr') lists.a.forEach(function (list) {
       if (list && list.t === 'arr') list.a.forEach(function (e) { used[plain(get(e, 0))] = true; });
     });
-    var n = this.snapCount();
+    var n = this.bank ? X.SNAPS : this.snapCount();
     for (var v = 0; v < n; v++) {
       var w = this.where(v);
       if (!w) continue;
@@ -942,13 +994,14 @@
   // which of the four shapes it is: 1 split and merge, 2 split and own output, 3 own input and merge, 4 both its own.
   Preset.prototype.splitInfo = function (dsp) {
     var row = this.row(dsp), sp = get(row[this.lay.split], 20), mg = get(row[this.lay.merge], 20);
-    var on = plain(get(sp, 18)) === true, ownIn = !on && plain(get(get(this.sec, dsp), 21)) > 2;
+    var on = plain(get(sp, 18)) === true, ownIn = !on && (plain(get(get(this.sec, dsp), 21)) & 15) > 2;   // & 15: HXtra's flags are above
     return { used: on || ownIn, ownIn: ownIn, merged: plain(get(mg, 18)) === true, split: plain(get(get(sp, 15), 13)), merge: plain(get(get(mg, 17), 13)),
              splitModel: plain(get(get(sp, 15), 8)), mergeModel: plain(get(get(mg, 17), 8)) };
   };
   // Move the split and/or merge of a DSP whose path B is in use. Path B's blocks must stay between them.
   Preset.prototype.setSplit = function (dsp, split, merge) {
     if (!this.helix) throw new Error('only Helix presets have a split');
+    this.noRowsInLine();
     var info = this.splitInfo(dsp);
     if (!info.used) throw new Error('DSP ' + (dsp + 1) + ' has no path B in use');
     var L = this.lay, end = L.cols + 1;
@@ -967,6 +1020,7 @@
   // to 0. The split keeps its type either way. Ending needs path B empty.
   Preset.prototype.setPathB = function (dsp, on, split) {
     if (!this.helix) throw new Error('only Helix presets have a path B');
+    this.noRowsInLine();
     var L = this.lay, info = this.splitInfo(dsp), sec = get(this.sec, dsp), row = get(sec, 22).a;
     if (!!on === info.used) return false;
     if (on && !(split >= 1 && split <= L.cols)) throw new Error('the split goes in columns 1 to ' + L.cols);
@@ -987,6 +1041,7 @@
   // (the merge's key 16) gets {6 destination, 7 {pan 0.5, level 0}} and the DSP's key 21 goes 1 -> 2; merging back
   // empties key 16, puts the merge at the end (9) and key 21 back to 1.
   Preset.prototype.setOwnOutput = function (dsp, on, dest) {
+    this.noRowsInLine();
     var info = this.splitInfo(dsp), sec = get(this.sec, dsp), mg = get(this.row(dsp)[this.lay.merge], 20);
     if (!info.used) throw new Error('DSP ' + (dsp + 1) + ' has no path B');
     if (!on === info.merged) return false;
@@ -1060,6 +1115,7 @@
   };
   Preset.prototype.outputA = function (dsp) { return plain(get(get(this.row(dsp)[this.lay.out], 20), 6)); };
   Preset.prototype.moveHx = function (from, to) {
+    this.noRowsInLine();
     if (!this.isSlot(from) || !this.isSlot(to)) throw new Error('no block position ' + (this.isSlot(from) ? to : from));
     if (from === to) return false;
     if (this.block(from).empty) throw new Error('nothing to move at ' + from);

@@ -17,6 +17,7 @@
   var NAM_HX = { model: 555, labels: ['Input', 'Treble', 'Output', 'Polarity', 'Bass', 'Mid', 'Model', 'Mid Freq', 'Q', 'High Cut'],
     place: 'Xenomorph Fuzz Mono', dev: 'HX Effects', editor: 'HX Edit', maxSlot: 128,
     toSlot: function (v) { return Math.trunc(+v || 0); }, toVal: function (s) { return s; } };
+  var NAM_STOMP = Object.assign({}, NAM_HX, { dev: 'HX Stomp' });                // the NAM and HXtra firmware: the same block there
   // the order the NAM knobs are shown in on both units: Q (how wide Mid works) right after Mid and Mid Freq
   var NAM_ORDER = ['Input', 'Bass', 'Mid', 'Mid Freq', 'Q', 'Treble', 'High Cut', 'Output', 'Polarity', 'Model'];
   NAM_HX.params = [[0, 1, 0.5], [0, 1, 0.5], [0, 1, 0.5], [0, 1, 0, ['Normal', 'Inverted']], [0, 1, 0.5], [0, 1, 0.5], [0, 1000, 1],
@@ -24,6 +25,7 @@
     var p = { name: NAM_HX.labels[i], symbolicID: NAM_HX.labels[i], min: q[0], max: q[1], default: q[2] };
     if (q[3]) p.labels = q[3]; if (q[4]) p.displayType = q[4]; return p;
   });
+  NAM_STOMP.params = NAM_HX.params;
   var COLOURS = [['Auto', '#7b7598'], ['White', '#f2f0fa'], ['Red', '#ff3b3b'], ['Drk Orng', '#e8592a'], ['Lt Orng', '#ffae3b'],
     ['Yellow', '#ffe14a'], ['Green', '#3ee07a'], ['Turq', '#2bf0ff'], ['Blue', '#3b8cff'], ['Violet', '#a95cff'],
     ['Pink', '#ff5cc8'], ['Off', '#2a2640']];
@@ -59,12 +61,19 @@
   // 'DSP 2 ' on a two-DSP Helix, nothing on the HX Effects (one DSP)
   function dspPre(d) { return S.preset && S.preset.lay && S.preset.lay.dsps > 1 ? 'DSP ' + (d + 1) + ' ' : ''; }
   function dsps() { var r = [], n = S.preset && S.preset.lay ? S.preset.lay.dsps : 0; for (var d = 0; d < n; d++) r.push(d); return r; }
-  function namP() { return isFx() ? (fxMods() & FX_NAM ? NAM_HX : null) : isHx() ? null : NAM_POD; }   // null: no NAM block here
+  function namP() { return isFx() ? (fxMods() & FX_NAM ? NAM_HX : null) : isStomp() ? (stompNam() ? NAM_STOMP : null) : isHx() ? null : NAM_POD; }   // null: no NAM block here
+  // An HX Stomp's preset doesn't say which firmware wrote it, but HXtra leaves its marks in most. Names only: nothing is allowed by this
+  var STOMP_FW = (window.localStorage && localStorage.getItem('stompFw')) || 'auto';
+  function hxtra() { return isStomp() && S.preset.hxtra ? S.preset.hxtra() : null; }
+  function hxtraKnobs() {                              // a stock model with HXtra's knobs on it, often the only mark (an owner's presets, 2027-01-01)
+    return !!(isStomp() && L6HX && L6HX.sym) && S.preset.blocks().some(function (b) { var e = !b.empty && L6HX.sym[b.model]; return !!e && !!window.PGHxtra.knobs(e.symbol, e.parameters.length, b.own); });
+  }
+  function stompNam() { return STOMP_FW === 'nam' || STOMP_FW === 'hxtra' || (STOMP_FW === 'auto' && (!!hxtra() || hxtraKnobs())); }
   function isNamM(model) { var n = namP(); return !!n && model === n.model; }
-  function credKey(slot) { return (isFx() ? 'hxfx:' : '') + slot; }   // TONE3000 credits: per unit family (slot numbers overlap)
+  function credKey(slot) { return (isFx() ? 'hxfx:' : isStomp() ? 'stomp:' : '') + slot; }   // TONE3000 credits: per unit family (slot numbers overlap)
   function setL6() {
     var want = isHx() ? (L6HX || { sym: [], models: {}, family: 'helix' }) : (L6POD || { sym: [], models: {} });
-    var dev = (S.preset && S.preset.lay ? S.preset.lay.device : 'podgo') + ':' + fxMods();   // the modded HX Effects lists differ too
+    var dev = (S.preset && S.preset.lay ? S.preset.lay.device : 'podgo') + ':' + fxMods() + (isStomp() && stompNam() ? ':nam' : '');   // the modded HX Effects lists differ too
     if (want !== L6 || dev !== CATDEV) { L6 = want; CAT = null; CATDEV = dev; }   // the HX Effects' list differs from the Floor's
     var src = $('modelSrc');
     if (!src) return;
@@ -95,7 +104,7 @@
     var el = $('devPill'); if (!el) return;
     if (!S.preset) { el.hidden = true; return; }
     var live = !!(hooks.connected && hooks.connected()), fx = isFx(), hx = isHx(), fw = hx ? S.preset.firmware() : 0;
-    var feats = fwFeats(), tag = feats.length ? S.preset.buildTag() : '';
+    var hxt = hxtra() || (hxtraKnobs() ? {} : null), feats = hxt ? [['nam', 'HXtra', 'HXtra']].concat(hxt.snaps ? [['six', '6 Snaps', 'snapshots 4 to 6']] : []) : fwFeats(), tag = feats.length && !hxt ? S.preset.buildTag() : '';
     el.textContent = '';
     var add = function (cls, txt) { var s = document.createElement('span'); s.className = cls; s.textContent = txt; el.appendChild(s); return s; };
     add('ldot', '');
@@ -115,7 +124,10 @@
   // ---- model data (the user's own POD Go Edit install)
   // nvals: how many values the block (or the model about to go in) stores. The five effects of the --hidden-blocks
   // firmware share preset ids with five Send/Return models, and only the count tells them apart (blocks.js FX5).
-  function info(model, nvals) {
+  // own (HX Stomp): how many of them are the model's settings, Trails aside: HXtra adds knobs to some models, and blocks under numbers of its own
+  function info(model, nvals, own) {
+    var hb = own !== undefined && isStomp() ? window.PGHxtra.block(model, own) : null;
+    if (hb) return { model: model, symbol: 'hxtra:' + hb.name, name: hb.name, group: hb.group, hxtra: true, params: hb.params };
     var fx = nvals === undefined || isHx() ? null : window.PGBlocks.fx5Kind(model, nvals);
     if (fx === 'fx5') return window.PGBlocks.fx5Info(model, nvals);
     if (fx === 'unknown') return { model: model, symbol: 'model ' + model, name: 'Unknown on this firmware', group: null, unknown: true, params: [] };
@@ -127,6 +139,7 @@
       params: names.map(function (n) { return byId[n] || { name: n, symbolicID: n }; }) };
     if (!isFx() && out.group === 'cab' && byId['@mic'] && names.indexOf('@mic') < 0) out.params.push(byId['@mic']);   // the older cabs' microphone is stored last
     if (isNamM(model)) { out.name = NAM.name; if (namP().params) out.params = namP().params; }
+    else if (own !== undefined && isStomp()) { var more = window.PGHxtra.knobs(symbol, names.length, own); if (more) out.params = out.params.slice(0, names.length).concat(more); }
     return out;
   }
   // the category icons (web/icons, the owner's own set): by models-file group
@@ -351,6 +364,11 @@
   };
 
   // ---- blocks × snapshots: which blocks are on in each snapshot, all at once (click a cell to flip it)
+  $('stompFw').value = STOMP_FW;
+  $('stompFw').onchange = function () {
+    STOMP_FW = this.value; try { localStorage.setItem('stompFw', STOMP_FW); } catch (e) { /* this time only */ }
+    if (S.preset) { setL6(); render(); }
+  };
   S.onoff = (window.localStorage && localStorage.getItem('onoff')) === '1';
   $('btnOnOff').onclick = function () {
     S.onoff = !S.onoff; try { localStorage.setItem('onoff', S.onoff ? '1' : '0'); } catch (e) { /* private mode */ }
@@ -411,7 +429,7 @@
     distortion: [0xd0af00, 0x080600], eq: [0x84ff00, 0x080c00], modulation: [0x0032ff, 0x00040d],
     reverb: [0xff2d00, 0x100400], sendreturn: [0x6bffce, 0x07100c], volumepan: [0x00ff80, 0x000804],
     wah: [0x6b00ff, 0x03000b], 'pitch-synth': [0x6b00ff, 0x03000b], filter: [0x6b00ff, 0x03000b] };
-  function infoB(b) { return info(b.model, b.values ? b.values.length : undefined); }
+  function infoB(b) { return info(b.model, b.values ? b.values.length : undefined, b.own); }
   function infoD(d) { return info(d.model, d.values ? d.values.length : undefined); }
   function ledFor(b) {
     var t = FS_LED[infoB(b).group] || [0x84ff00, 0x080c00];
@@ -677,6 +695,16 @@
     var t = tile('io ioset' + (S.io === grid ? ' sel' : ''), '', name); t.title = title; t.onclick = function () { pickIo(grid); };
     return t;
   }
+  // what HXtra put in this preset that the screen doesn't show elsewhere
+  function hxtraNote() {
+    var h = hxtra(), el = $('hxtraNote'), say = [];
+    if (h && h.rows) say.push(h.rows === 'serial' ? 'Serial preset: path B plays after path A. It is shown here as two paths, and its blocks can\'t be moved yet.'
+      : 'The end of path B plays after path A in this preset. It is shown here as two paths, and its blocks can\'t be moved yet.');
+    if (h && h.unread) say.push('This preset has snapshots 4 to 6 in a form this version can\'t read. They are kept as they are.');
+    if (h && h.diBlend !== null && h.diBlend > -119.9) say.push('DI Blend: ' + (h.diBlend > 0 ? '+' : '') + h.diBlend.toFixed(1) + ' dB.');
+    if (h && h.colour) say.push('Preset LED: ' + h.colour + '.');
+    el.textContent = say.join(' '); el.hidden = !say.length;
+  }
   var dragFrom = null, dragOver = null, dragRest = null;   // dragRest: the slots' resting x while dragging
   function renderChain() {
     var pr = S.preset, box = $('chain'), snap = pr.snapshot(S.snap);
@@ -684,6 +712,7 @@
     box.classList.toggle('hx', !!pr.helix);
     box.style.gridTemplateColumns = '';
     box.ondragover = box.ondragleave = box.ondrop = null;
+    hxtraNote();
     if (pr.helix) { renderChainHx(pr, box, snap); return; }
     box.appendChild(ioTile(0, 'IN', 'Input: source and noise gate'));
     pr.blocks().forEach(function (b) {
@@ -2071,7 +2100,7 @@
       // on the Helix (kind 17).
       if (isFx()) CAT = CAT.map(function (d) {
         // NAM in Xenomorph Fuzz Mono's place (tag bit 1): its own DSP cost (tools/effects.py Table 1: 2275) and knob defaults
-        if (d.model === NAM_HX.model && fxMods() & FX_NAM && d.values.length === NAM_HX.params.length)
+        if (d.model === NAM_HX.model && fxMods() & FX_NAM && d.values.length === NAM_HX.params.length)   // (an HX Stomp's further down)
           return Object.assign({}, d, { cost: 2275, values: NAM_HX.params.map(function (p, i) { return d.types[i] === 'int' ? Math.round(p.default) : p.default; }) });
         if (d.group !== 'cab' || d.kind !== 15) return d;
         var n = d.values.length - (d.tail || 0);

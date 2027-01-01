@@ -2,3 +2,5 @@ node_modules/
 dist/
 t3k-client.json
 .DS_Store
+# presets read from a pedal: for local tests only
+test/private/

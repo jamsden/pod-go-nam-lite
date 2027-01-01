@@ -568,7 +568,7 @@
   function asLoaded(blob) {
     try {
       var p = MP.decodeAt(blob, 0)[1]; p = MP.decodeAt(blob, p)[1];
-      var sec = MP.decodeAt(blob, p)[0]; return sec instanceof Map && Array.from(sec.keys()).every(function (k) { return k <= 7 || k === 10; });
+      var sec = MP.decodeAt(blob, p)[0]; return sec instanceof Map && Array.from(sec.keys()).every(function (k) { return k <= 7 || k === 10 || k === 0x64 || k === 0x65; });   // 0x64, 0x65: HXtra's own (hxtra.js)
     } catch (e) { return false; }
   }
   // What the unit says about its firmware, from the edit buffer's section 7 {35: version, 36: code, 37: build}:

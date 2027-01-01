@@ -131,7 +131,8 @@
     var out = new Out(), offs = {};
     out.push(hdr(p.sections.f, p.sections.e.length, 0x80));
     p.sections.e.forEach(function (kv) { offs[kv[0].v] = mapOff + out.n; enc(kv[0], out); enc(kv[1], out); });
-    var end = mapOff + out.n, tail = offs[12] !== undefined ? offs[12] : end;
+    // the last words point past section 10: at the names (12), or at the first section a modded firmware added (HXtra's 0x64, 0x65)
+    var end = mapOff + out.n, after = p.sections.e.filter(function (kv) { return kv[0].v > 10; })[0], tail = after ? offs[after[0].v] : end;
     var words = [mapOff].concat(ORDER.map(function (k) { return offs[k] !== undefined ? offs[k] : tail; }), [tail, tail]);
     var tb = new Uint8Array(48), dv = new DataView(tb.buffer);
     words.forEach(function (w, i) { dv.setUint32(4 * i, w, true); });

@@ -273,6 +273,19 @@
       </div>
     </section>
     <section>
+      <h3>HX Stomp firmware</h3>
+      <p class="small">NAM and HXtra put NAM A2 Lite in Xenomorph Fuzz Mono's place, and a preset doesn't say which one it means. This only changes
+        names on the screen. Automatic shows NAM when the preset was saved by HXtra.</p>
+      <div class="setrow">
+        <select id="stompFw" aria-label="HX Stomp firmware">
+          <option value="auto">Automatic</option>
+          <option value="line6">Line 6</option>
+          <option value="nam">NAM A2 Lite</option>
+          <option value="hxtra">HXtra</option>
+        </select>
+      </div>
+    </section>
+    <section>
       <h3>Panels</h3>
       <p class="small">Drag the lines between the panels to resize them. Double-click a line to put that one back.</p>
       <div class="setrow"><button type="button" class="ghost" id="panesBack">Put all the panels back</button></div>
@@ -363,6 +376,7 @@
           <span id="dspHead" class="dsphead" hidden></span>
         </div>
         <div id="chain" class="chain" title="Drag a block to move it · + adds one · the dot turns a block on or off in this snapshot"></div>
+        <p class="hint" id="hxtraNote" hidden></p>
         <div id="onoff" class="onoff" hidden></div>
       </div>
 
@@ -500,6 +514,7 @@
 <script src="podgo-usb.js"></script>
 <script src="nam2ir.js"></script>
 <script src="codec.js"></script>
+<script src="hxtra.js"></script>
 <script src="preset.js"></script>
 <script src="blocks.js"></script>
 <script src="basedon.js"></script>

@@ -9,6 +9,7 @@
   "license": "GPL-3.0-or-later",
   "scripts": {
     "start": "electron .",
+    "test": "node --test \"test/*.test.js\"",
     "dist:mac": "electron-builder --mac dmg --universal",
     "dist:win": "electron-builder --win nsis --x64"
   },
