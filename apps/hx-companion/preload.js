@@ -3,6 +3,7 @@
 const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('companion', {
   stompTest: process.argv.includes('--hx-stomp-test'),   // the look-only HX Stomp test version (main.js)
+  stompEdit: process.argv.includes('--hx-stomp-edit'),   // and may change knobs and block on/off on one with HXtra (main.js STOMP_EDIT)
   meters: process.argv.includes('--hx-meters'),            // meters and moving needles (main.js METERS)
   testPilot: process.argv.includes('--hx-test-pilot'),    // the development copy (main.js PILOT)
   line6: pick => ipcRenderer.invoke('line6', !!pick),

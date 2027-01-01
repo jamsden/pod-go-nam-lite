@@ -25,14 +25,33 @@
     return b;
   }
   // The preset as it plays, which never comes with snapshots 4-6, and the same preset as stored: -> the first with the second's 4-6, or null
-  // when they can't be put together. Their values go by the order of the preset's controllers (section 4), so that must be the same in both.
+  // when they can't be put together. Their values go by the number each controller has in section 4, so those must be the same in both; the
+  // order they come in isn't (an HX Stomp has them the other way round in the preset as it plays).
   function withBank(live, stored, C) {
-    var a = C.split(live), b = C.split(stored), same = function (x, y) { x = C.encode(x); y = C.encode(y); return x.length === y.length && x.every(function (v, i) { return v === y[i]; }); };
+    var a = C.split(live), b = C.split(stored), who = function (x) { return !x || !x.a ? null : JSON.stringify(x.a.map(function (of) { return (of && of.a || []).map(function (e) { var w = C.get(e, 1), at = C.get(w, 6); return [C.plain(C.get(e, 0)), C.plain(C.get(w, 5))].concat(at && at.e ? [C.plain(C.get(at, 28)), C.plain(C.get(at, 29))] : []).join(':'); }).sort(); })); };
     var n = C.get(b.sections, KEY_SNAPS);
-    if (!n || n.t !== 'bin' || !parseBank(n.v) || C.get(a.sections, KEY_SNAPS) || !same(C.get(a.sections, 4), C.get(b.sections, 4))) return null;
+    if (!n || n.t !== 'bin' || !parseBank(n.v) || C.get(a.sections, KEY_SNAPS) || who(C.get(a.sections, 4)) === null || who(C.get(a.sections, 4)) !== who(C.get(b.sections, 4))) return null;
     var v = n.v.slice(); v[5] = 0;                     // 1-3 are live in the first
     a.sections.e.push([{ t: 'int', v: KEY_SNAPS, f: null }, { t: 'bin', v: v, f: n.f }]);
     return C.build(a);
+  }
+  // The preset with snapshots 4-6 as HXtra will make them when one is first gone to: copies of 1-3, without their names and colours (seen on
+  // an HX Stomp, 2027-01-01). Marked unused, as they aren't there yet: Preset.ownBank is for when they are. null: it has some already, or can't
+  function withDefaults(blob, P, C) {
+    var s = C.split(blob), p = P.open(blob.slice()), list = C.get(p.snapSec(), 10), v = new Uint8Array(HEAD + SNAPS * REC.size); v.set([0x48, 0x58, 0x36, 0x42, 1]);
+    if (C.get(s.sections, KEY_SNAPS) || !p.lay || p.lay.device !== 'stomp' || !list || !list.a || list.a.length !== SNAPS) return null;
+    for (var i = 0; i < SNAPS; i++) {
+      var r = p.toRaw(list.a[i], REC); r[REC.used] = r[REC.named] = r[REC.colour] = 0; r.fill(0, REC.name); ('SNAPSHOT ' + (i + 4)).split('').forEach(function (c, k) { r[REC.name + k] = c.charCodeAt(0); });
+      v.set(r, HEAD + i * REC.size);
+    }
+    s.sections.e.push([{ t: 'int', v: KEY_SNAPS, f: null }, { t: 'bin', v: v, f: 0xc5 }]);
+    var out = C.build(s); return P.open(out).bank ? out : null;
+  }
+  // for a file: without 4-6 when none of them was ever used, named or coloured
+  function dropIdle(blob, C) {
+    var s = C.split(blob), n = C.get(s.sections, KEY_SNAPS), b = n && n.t === 'bin' && parseBank(n.v);
+    if (!b || !b.recs.every(function (r) { return !r[REC.used] && !r[REC.named] && !r[REC.colour]; }) || b.live) return blob;
+    s.sections.e = s.sections.e.filter(function (kv) { return kv[0].v !== KEY_SNAPS; }); return C.build(s);
   }
   // the preset's LED colour: its name, or null
   function parseColour(b) { return b instanceof Uint8Array && b.length === 5 && is(b, 'HXPC') && COLOURS[b[4] - 1] || null; }
@@ -72,7 +91,20 @@
   function knobs(symbol, stock, own) { var a = own > stock ? added(symbol) : null; return a && own === stock + a.length ? a : null; }
   function block(model, n) { var b = BLOCKS[model]; return b && b.params.length === n ? b : null; }
 
-  var api = { KEY_SNAPS: KEY_SNAPS, KEY_COLOUR: KEY_COLOUR, REC: REC, SNAPS: SNAPS, COLOURS: COLOURS, BLOCKS: BLOCKS,
+  // What the app may do with the firmware that is connected: the one place that says so, for when HXtra gets more (../docs/hxtra-design.md, F1-F3).
+  // bank: its answer to 0x65 (null: not HXtra, or one without it). edits: single edits are open (podgo-usb.js allowEdits)
+  function can(bank, edits) {
+    var b = !!bank, e = b && !!edits;
+    return { snaps: b,                                 // show and switch all six
+             knobs: e, onoff: e,                       // one setting, or one block on or off, in the snapshot playing
+             blockRead: e,                             // ask each block what it is set to, which is how 4-6 are seen while they play
+             names: e,                                 // a snapshot's name and colour
+             save: e,                                  // with the pedal's own save (0x46), which writes all six as it has them
+             readAll: false,                           // F2: all of 4-6 as they are now, without playing them
+             whole: false };                           // whole presets: docs/hxtra-plan.md, 4d
+  }
+
+  var api = { withDefaults: withDefaults, dropIdle: dropIdle, can: can, KEY_SNAPS: KEY_SNAPS, KEY_COLOUR: KEY_COLOUR, REC: REC, SNAPS: SNAPS, COLOURS: COLOURS, BLOCKS: BLOCKS,
               parseBank: parseBank, withBank: withBank, buildBank: buildBank, parseColour: parseColour, knobs: knobs, block: block };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PGHxtra = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -53,7 +53,7 @@
   // SAVE_AS 0x46: save the edit buffer to {0x6b setlist, 0x6c slot, 0x6d name} (0x45 keeps the slot's name);
   // the unit's own save path, so snapshots 5 and 6 in the buffer are written too (docs/research/COMPANION_APP.md).
   var CMD = { LOAD: 0x14, SET_EDITBUF: 0x15, GET_EDITBUF: 0x16, CURRENT: 0x17, SAVE_AS: 0x46, LIB_LIST: 0x01,
-              SET_PARAM: 0x1e, OBJECT_INFO: 0x2d };
+              SET_PARAM: 0x1e, SET_ON: 0x29, OBJECT_INFO: 0x2d };
   // SET_PARAM {0x62 grid position, 0x1d true (a model parameter), 0x1a 0, 0x1c parameter index, 0x77 float32}:
   // POD Go Edit's setObjectParam; the unit echoes each change on the notify stream as {0x69: 0x1e, 0x6a: {...,
   // 0x6a: the same params}}. OBJECT_INFO {0x62 pos} -> {13 pos, 24 {19 kind (6 = a block), 20 {9 category,
@@ -360,7 +360,23 @@
   // load a preset and switch snapshot (as a footswitch does), the preset names and a stored preset. Anything else never reaches USB.
   // HXtra's 0x65 reads and selects, but also renames and recolours snapshots: it is let out only with no parameters or with exactly a snapshot, 0-5.
   var LOOK = { 6: [0x17, 0x16, 0x14, 0x58, 0x65], 2: [0x01, 0x04], 4: [] };
-  function lookOk(svc, cmd, params) {
+  // edit: the unit answered HXtra's 0x65 and the app asked for it (allowEdits). Then these three as well, each in its one form and on a place
+  // the Stomp has: one setting (0x1e), one block on or off (0x29), and what one block is set to (0x2d, which changes nothing).
+  function whole(v, top) { return Number.isInteger(v) && v >= 0 && v <= top; }
+  function editOk(svc, cmd, p) {
+    if (svc !== 6 || !(p instanceof Map)) return false;
+    var nm = p.get(K.NAME), text = nm instanceof Uint8Array;
+    if (cmd === 0x65) return whole(p.get(0x5c), 5) && p.size === 2 && (p.has(K.NAME) ? text && nm.length >= 1 && nm.length <= 10 : whole(p.get(0x5d), 11));     // one snapshot's name, or its colour
+    if (cmd === CMD.SAVE_AS) return p.size === 3 && whole(p.get(K.SETLIST), 7) && whole(p.get(K.PRESET), 125) && text && nm.length >= 2 && nm.length <= 17;        // the pedal saves what it is playing
+    if (!whole(p.get(0x62), 19)) return false;
+    if (cmd === CMD.OBJECT_INFO) return p.size === 1;
+    if (cmd === CMD.SET_ON) return p.size === 2 && typeof p.get(0x3b) === "boolean";
+    if (cmd !== CMD.SET_PARAM) return false;
+    var v = p.get(0x77); if (v instanceof F32) v = v.v;
+    return p.size === 5 && typeof p.get(0x1d) === "boolean" && whole(p.get(0x1a), 1) && whole(p.get(0x1c), 63) && (typeof v === "boolean" || Number.isFinite(v));
+  }
+  function lookOk(svc, cmd, params, edit) {
+    if (edit === true && editOk(svc, cmd, params)) return true;
     if ((LOOK[svc] || []).indexOf(cmd) < 0) return false;
     if (svc !== 6 || cmd !== 0x65 || params === null || params === undefined) return true;
     var n = params instanceof Map && params.size === 1 ? params.get(0x5c) : null;
@@ -371,8 +387,8 @@
       var hello = data.length === 9 && data[0] === 1 && data[2] === this.svc && data[8] === this.svc;   // opening the service
       var req = null;
       if (!hello) { try { req = MP.decode(data.slice(8)); } catch (e) { /* not a request: refused */ } }
-      if (!hello && !(req instanceof Map && lookOk(this.svc, req.get(K.CMD), req.get(K.PARAMS)))) {
-        var no = fail("this version only looks at the " + (this.unit || "device") + ": nothing was sent"); no.keep = true; throw no;
+      if (!hello && !(req instanceof Map && lookOk(this.svc, req.get(K.CMD), req.get(K.PARAMS), this.edit))) {
+        var no = fail(this.edit ? "only knobs, block on/off, snapshot names and a save can be sent to the " + (this.unit || "device") + " for now: nothing was sent" : "this version only looks at the " + (this.unit || "device") + ": nothing was sent"); no.keep = true; throw no;
       }
     }
     var mx = (this.st.peerMtu || 512) - 16;
@@ -436,6 +452,7 @@
     this.nf.pump(function (m) {
       self.heard = Date.now();
       var ev = m instanceof Map ? m.get(0x69) : null;
+      if (ev !== 22) self.spoke = self.heard;            // 22: a global setting, which an HX Stomp can tell ten times a second with nobody touching it (2027-01-01)
       self.listeners.forEach(function (fn) { try { fn(m); } catch (e) { /* a listener's own problem */ } });
       self.waiters = self.waiters.filter(function (w) { if (w.ev === ev) { w.done(); return false; } return true; });
     });
@@ -459,17 +476,17 @@
     if (!this.stirred) return;
     var end = Date.now() + CALM_MAX;
     while (Date.now() < end) {
-      var left = quiet - (Date.now() - Math.max(this.stirred, this.heard || 0));
+      var left = quiet - (Date.now() - Math.max(this.stirred, (this.device && this.device.lookOnly ? this.spoke : this.heard) || 0));     // (spoke: without the HX Stomp's settings chatter)
       if (left <= 0) break;
       await sleep(Math.min(left, end - Date.now()));
     }
     this.stirred = 0;
   };
-  // Wait until nothing was asked to change, and the unit has said nothing, for ms; 8 s at most, then an error that keeps the link.
+  // Wait until nothing was asked to change, and the unit has said nothing about its preset, for ms; 8 s at most, then an error that keeps the link.
   PodGo.prototype.quiet = async function (ms) {
     var end = Date.now() + 8000;
     for (;;) {
-      var left = ms - (Date.now() - Math.max(this.stirred || 0, this.movedAt || 0, this.heard || 0));
+      var left = ms - (Date.now() - Math.max(this.stirred || 0, this.movedAt || 0, this.spoke || 0));
       if (left <= 0) return;
       if (Date.now() + left > end) { var e = fail("The device is busy, so its saved preset wasn't read. Click the preset again in a moment."); e.keep = true; throw e; }
       await sleep(left);
@@ -575,7 +592,20 @@
       e.message = "The device didn't switch to snapshot " + (index + 1) + " (" + e.message + ")."; e.keep = true; throw e;
     }
     var ok = r instanceof Map && typeof r.get(0) === "boolean" && (r.get(1) === 0 || r.get(1) === 1) && Number.isInteger(r.get(2)) && r.get(2) >= 0 && r.get(2) <= 5;
-    return ok ? { made: r.get(0), live: r.get(1), current: r.get(2) } : null;
+    if (!ok) return null;
+    var out = { made: r.get(0), live: r.get(1), current: r.get(2) }, n = r.get(3), c = r.get(4);
+    if (Array.isArray(n) && n.length === 6) out.names = n.map(function (x) { return typeof x === "string" ? x : text(x && x.b || x || []); });
+    if (Array.isArray(c) && c.length === 6 && c.every(function (x) { return whole(x, 11); })) out.colours = c;
+    return out;
+  };
+  // One snapshot's name (1-10 characters) or colour (0-11) in what the pedal is playing, whichever plays. Not for 4-6 before they are made.
+  PodGo.prototype.labelSnapshot = async function (index, name, colour) {
+    await this.ed.request(0x65, new Map([[0x5c, index], name !== null ? [K.NAME, new TextEncoder().encode(String(name).slice(0, 10))] : [0x5d, colour]]), 3000);
+  };
+  // Single edits to a unit that is otherwise only looked at (editOk). Only an answer to 0x65 on this connection opens the gate. -> did it
+  PodGo.prototype.allowEdits = async function () {
+    var ok = !!(this.device && this.device.lookOnly && await this.snapBanks());
+    this.ed.edit = ok; return ok;
   };
   PodGo.prototype.readPreset = async function (withSnap56) {
     var r = await this.ed.request(CMD.GET_EDITBUF, withSnap56 ? new Map([[0x7a, 1]]) : null, 8000);
@@ -774,12 +804,18 @@
     var r = await this.ed.request(CMD.OBJECT_INFO, new Map([[0x62, pos]]), 5000, true);
     if (!(r instanceof Map) || !(r.get(24) instanceof Map) || !(r.get(24).get(20) instanceof Map)) return null;
     var o = r.get(24), b = o.get(20), ids = b.get(24), vals = b.get(11);
-    var raw = vals instanceof Map && Array.isArray(vals.get(4)) ? vals.get(4) : [];
+    var raw = vals instanceof Map && Array.isArray(vals.get(4)) ? vals.get(4) : [], two = b.get(12) instanceof Map && Array.isArray(b.get(12).get(4)) ? b.get(12).get(4) : [];
     // types[k]: "float" (knobs, dB, Hz), "int" (selectors), "bool" (switches), as the unit holds them
     return { pos: pos, kind: o.get(19), category: b.get(9), on: b.get(10),
              model: ids instanceof Map ? ids.get(25) : null,
              values: raw.map(function (v) { return v instanceof F32 ? v.v : v; }),
+             second: two.map(function (v) { return v instanceof F32 ? v.v : v; }),           // a dual cab's second cab
              types: raw.map(function (v) { return v instanceof F32 ? "float" : typeof v === "boolean" ? "bool" : typeof v === "number" ? "int" : "other"; }) };
+  };
+  // One block on or off in the snapshot playing: 0x29 {0x62 position, 0x3b on}. Found in the HX Stomp's 3.80 firmware (the handler at
+  // 0x28e1b53c gives the block's bypass the opposite of 0x3b), and works on one (2027-01-01). Nothing is saved.
+  PodGo.prototype.setBlockOn = function (pos, on) {
+    return this.ed.request(CMD.SET_ON, new Map([[0x62, pos], [0x3b, !!on]]));
   };
   // value: a number goes as float32 (knobs, dB, Hz), unless asInt (selectors: an integer); a boolean as a boolean
   PodGo.prototype.setParam = function (pos, index, value, asInt) {
@@ -810,7 +846,7 @@
       if (st !== 0 && st !== 1 && !refused) refused = st;
     }
     if (refused !== null) {                             // the unit said no to a value: still connected
-      var e = fail("The POD Go didn't take that change (status " + refused + ").");
+      var e = fail("The " + (this.device && this.device.name || "POD Go") + " didn't take that change (status " + refused + ").");
       e.keep = true; throw e;
     }
   };
@@ -976,7 +1012,7 @@
 
   // Line 6 units the app can't use yet, by USB id (named by main.js when one of them is all there is)
   var OTHERS = [0x4246, 0x4253, 0x424A, 0x4249].map(function (id) { return { vendorId: 0x0E41, productId: id }; });
-  root.PODGOUSB = { connect: connect, DEVICES: DEVICES, OTHERS: OTHERS, MP: MP, snapshots56: snapshots56, asLoaded: asLoaded, snapshotList: snapshotList, setSnapshot: setSnapshot,
+  root.PODGOUSB = { F32: F32, connect: connect, DEVICES: DEVICES, OTHERS: OTHERS, MP: MP, snapshots56: snapshots56, asLoaded: asLoaded, snapshotList: snapshotList, setSnapshot: setSnapshot,
                     COLOURS: COLOURS, NAME_MAX: NAME_MAX, text: text, CMD: CMD, K: K, APP: APP, irUploadParams: irUploadParams,
                     PodGo: PodGo, Channel: Channel, Link: Link, LOOK: LOOK, lookOk: lookOk };   // for the tests
 })(typeof self !== "undefined" ? self : this);

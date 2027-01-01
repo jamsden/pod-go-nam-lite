@@ -137,6 +137,14 @@
     b.recs.forEach(function (r) { list.a.push(self.fromRaw(r, as, n, X.REC)); });
     if (b.live && cur >= 0 && cur < X.SNAPS) set(sec, 6, like(get(sec, 6), cur + X.SNAPS));
   };
+  // HXtra's 4-6 just made by the pedal: each one never used gets the sound 1-3 have now, and keeps it from then on (hxtra.js withDefaults)
+  Preset.prototype.ownBank = function () {
+    for (var i = 0; this.bank && i < X.SNAPS; i++) {
+      var from = this.msgSnap(i), to = this.msgSnap(i + X.SNAPS); if (get(to, 0) !== false) continue;
+      [1, 2, 3, 5].forEach(function (k) { var x = get(from, k); if (x !== undefined && get(to, k) !== undefined) C.set(to, k, copyNode(x)); }); C.set(to, 0, true);
+    }
+    return this;
+  };
   Preset.prototype.foldBank = function (fn) {
     var sec = this.snapSec(), list = get(sec, 10), all = list.a, cur = plain(get(sec, 6)), b = this.bank, self = this;
     var recs = b.recs.map(function (r, i) {
@@ -533,7 +541,7 @@
   Preset.prototype.setSnapshotName = function (v, name) {
     var w = this.where(v); name = cleanName(name);
     if (!w) throw new Error('snapshot ' + (v + 1) + ' has no data in this preset');
-    if (w.msg !== undefined) { var s = this.msgSnap(w.msg); C.set(s, 4, asStr(get(s, 4), name)); return; }
+    if (w.msg !== undefined) { var s = this.msgSnap(w.msg); C.set(s, 4, asStr(get(s, 4), name)); if (this.lay && this.lay.device === 'stomp' && get(s, 14) !== undefined) C.set(s, 14, true); return; }
     var b = w.st.node.v;
     for (var c = 0; c < 11; c++) b[w.raw + R_NAME + c] = c < name.length ? name.charCodeAt(c) : 0;
   };
@@ -571,8 +579,9 @@
 
   // Block on/off: in snapshot v (null = the current one). The block's own flag follows the current snapshot.
   Preset.prototype.setBlockEnabled = function (grid, on, v) {
-    var cur = this.current(); this.useSnaps();
-    if (v === null || v === undefined) v = cur;
+    var cur = this.current(); if (v === null || v === undefined) v = cur;
+    // an HX Stomp is sent the one change, not the preset: its other unused snapshots stay unused, and go on taking the sound playing
+    if (v !== cur || !this.lay || this.lay.device !== 'stomp') this.useSnaps(); else this.usedNow(v);
     var w = this.where(v);
     if (w && w.msg !== undefined) {
       var row = get(this.msgSnap(w.msg), 3).a[grid];
@@ -593,8 +602,10 @@
     if (this.isIo(grid) && !(index >= 0 && index < vals.length)) throw new Error('no setting ' + index);
     if (ctl && ctl.snap && v !== cur) this.useSnaps();
     if (!ctl || !ctl.snap || v === cur) vals[k] = like(vals[k], value);
-    if (ctl && ctl.snap) this.setSnapValue(v, ctl.slot, value);
+    if (ctl && ctl.snap) { if (v === cur && this.lay && this.lay.device === 'stomp') this.usedNow(v); this.setSnapValue(v, ctl.slot, value); }
   };
+  // changed while it plays, so it is used from now on, as the pedal has it
+  Preset.prototype.usedNow = function (v) { var w = this.where(v), s = w && w.msg !== undefined && this.msgSnap(w.msg); if (s && !this.asStored && get(s, 0) === false) C.set(s, 0, true); };
   Preset.prototype.setSnapValue = function (v, slot, value) {
     var w = this.where(v);
     if (!w) return;

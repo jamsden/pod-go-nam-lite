@@ -1,7 +1,8 @@
 # HXtra support in HX-Companion
 
 Status: decisions agreed 2027-01-01. Phase 0 is done. Phase 1 is built, and all six snapshots show and switch on a real HX Stomp.
-Phase 2 (look-only on the pedal) is under way.
+Phase 2 (look-only on the pedal) is under way. The first step of Phase 4, knobs and block on/off, works in all six
+snapshots of a real HX Stomp, and so do renaming them and saving.
 
 | Document | Read it for |
 |---|---|
@@ -13,7 +14,7 @@ still changing, so check the facts marked with a command or address again when v
 
 ## Try it on an HX Stomp
 
-The app is **look-only** with an HX Stomp: it can't edit or save to it. Clicking a preset or snapshot in the app does
+Unless you turn on [editing](#5-editing-experimental), the app is **look-only** with an HX Stomp: it can't edit or save to it. Clicking a preset or snapshot in the app does
 switch the pedal, and that drops unsaved edits there.
 
 ### 1. Back up
@@ -71,6 +72,26 @@ HX-Companion don't have the HXtra changes.
 Snapshots 4-6 are shown **as last saved**, because HXtra doesn't send their unsaved changes. New ones appear once the preset
 is saved on the pedal. This needs an HXtra build that answers command `0x65` (`next`; v1.2.1 doesn't). Switching
 among all six was tried on a real HX Stomp on 2027-01-01. The app's demo has one too: **HX Stomp with HXtra**.
+
+### 5. Editing (experimental)
+
+To see it without a pedal: start the app with `npm start`, click **Demo** and pick **HX Stomp with HXtra**.
+
+Tried on a real HX Stomp on 2027-01-01, with one preset. Back up first, and use a copy of a preset:
+
+```sh
+COMPANION_STOMP=1 COMPANION_STOMP_EDIT=1 npm start
+```
+
+- All six snapshots always show, whether or not the preset has 4–6 yet. HXtra makes them the first time you go to one, from the app
+  or from a footswitch: 4, 5 and 6 start as copies of 1, 2 and 3.
+- You can change knobs and turn blocks on or off in the snapshot that is playing. You hear it straight away.
+- Right-click a snapshot to rename or recolor it. Naming one of 4–6 before they exist makes the pedal go to it.
+- **Save to device** has the pedal save what it is playing, with all its snapshots. The app first keeps a copy of what was in the
+  slot, and reads the slot back afterwards. You can also save on the pedal, or load the preset again to drop your changes.
+- Anything else, such as adding a block, isn't sent: the app puts the preset back as it was.
+- Recoloring a snapshot, and saving to another slot than the one playing, have only run on the demo pedal so far.
+- It needs an HXtra build that answers command `0x65`. Otherwise the app stays look-only.
 
 ## HXtra build options
 

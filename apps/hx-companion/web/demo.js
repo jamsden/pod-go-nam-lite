@@ -10,7 +10,7 @@
     { id: 'hxfx', product: 0x4245, name: 'HX Effects', note: 'Our firmware: NAM, amps, cabs, six snapshots, VU meters', lists: 1, amp: true },
     { id: 'helix', product: 0x4248, name: 'Helix Floor', note: 'Line 6 firmware 3.80, eight snapshots', lists: 8, amp: true },
     { id: 'stomp', product: 0x4246, name: 'HX Stomp', note: 'Look-only, as in the app today', lists: 1, amp: true },
-    { id: 'hxtra', product: 0x4246, name: 'HX Stomp with HXtra', note: 'Look-only, six snapshots', lists: 1, amp: true, like: 'stomp' },
+    { id: 'hxtra', product: 0x4246, name: 'HX Stomp with HXtra', note: 'Knobs and block on/off, six snapshots', lists: 1, amp: true, like: 'stomp' },
     { id: 'xl', product: 0x4253, name: 'HX Stomp XL', note: 'Look-only, as in the app today', lists: 1, amp: true }];
   var BLANK = {
     podgo: 'qWw2LWhlbGl4ANoAMD0AAABgAAAAQQEAAEMBAAB1AQAApgEAAGADAACKAwAAPgAAAJADAAAeDAAAHgwAAIkHgySkUDM0ACPOAlAAACWydjIuMDEtMTktZzZlOThmZjMAAIIVABacghMAFIIFAweDAgMDAwSTwsrCQAAAyj8AAACCEwYUhRiDF8IZzOAa/wkBCsMLgwICAwIEkso/gAAAwgyDAgADAASQghMGFIUYgxfCGRsa/wkRCsMLgwILAwsEm8o/AAAAyj8AAADKPwAAAMo/AAAAyj+AAADKPwAAAMo89cKPyj71wo/KPwAAAMo/AAAAyj8AAAAMgwIAAwAEkIITCBTAghMIFMCCEwgUwIITCBTAghMIFMCCEwgUwIITCBTAghMIFMCCEwEUggYBB4MCAgMCBJLKPwAAAMoAAAAAAcADggcCCJnAwMDAwMDAwJGHCgALhQABBadWb2x1bWUABs3/gAfDCAEMwg6hAA3CEAAPwgScwMCRggAAAYgAAgEEAsoAAAAAA8o/gAAABAAFAQaDHAAdACnCBwDAwMDAwMDAwMACggDcABjRAADRAADRAADRAADRAADRAADRAADRAADRAADRAADRAADRAADRAADRAADRAADRAADRAADRAADRAADRAADRAADRAADRAADRAAAB3AAYl8wAzADMAMwAzADMAMwAl8wAzADMAMwAzADMAMwAl8wAzADMAMwAzADMAMwAl8wAzADMAMwAzADMAMwAl8wAzADMAMwAzADMAMwAl8wAzADMAMwAzADMAMwAl8wAzADMAMwAzADMAMwAl8wAzADMAMwAzADMAMwAl8wAzADMAMwAzADMAMwAl8wAzADMAMwAzADMAMwAl8wAzADMAMwAzADMAMwAl8wAzADMAMwAzADMAMwAl8wAzADMAMwAzADMAMwAl8wAzADMAMwAzADMAMwAl8wAzADMAMwAzADMAMwAl8wAzADMAMwAzADMAMwAl8wAzADMAMwAzADMAMwAl8wAzADMAMwAzADMAMwAl8wAzADMAMwAzADMAMwAl8wAzADMAMwAzADMAMwAl8wAzADMAMwAzADMAMwAl8wAzADMAMwAzADMAMwAl8wAzADMAMwAzADMAMwAl8wAzADMAMwAzADMAMwABY4QykLwAAAtAC7KvczMzS/KvczMzTAAMcMyADMANAA1ADYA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',
@@ -87,13 +87,24 @@
     };
     if (hxtra) { lists[0].forEach(function (x, i) { if (x.blob && i > 1) x.blob = grow(x.blob); });
       load = function () { var x = lists[at.list][at.slot]; pr = P.open((x.blob || blank).slice()); edited = false; bank.made = !!pr.bank; bank.live = pr.current() > 2 ? 1 : 0; }; load(); }
-    var state = function () { return new Map([[0, bank.made], [1, bank.live], [2, pr.current()], [3, pr.snapshots().map(function (s) { return txt(s.name || ''); })], [4, [0, 0, 0, 0, 0, 0]]]); };
-    var press = function (v) { if (v > 2 && !bank.made) { pr = P.open(grow(pr.save())); bank.made = true; edited = true; } pr.play(v); bank.live = v > 2 ? 1 : 0; };
+    var state = function () { return new Map([[0, bank.made], [1, bank.live], [2, pr.current()], [3, [0, 1, 2, 3, 4, 5].map(function (i) { var s = pr.snapshots()[i], w = s && !s.missing && pr.where(i); return txt(w && num(C.get(pr.msgSnap(w.msg), 14)) ? s.name : ''); })], [4, [0, 1, 2, 3, 4, 5].map(function (i) { return (pr.snapshots()[i] || {}).colour || 0; })]]); };
+    var press = function (v) {
+      if (v > 2 && !bank.made) { pr = P.open(X.withDefaults(pr.save(), P, C)).ownBank(); bank.made = true; edited = true; }
+      var to = pr.msgSnap(pr.where(v).msg), from = pr.msgSnap(pr.where(pr.current()).msg);      // one never used plays what was playing
+      if (to !== from && C.get(to, 0) === false) { var cp = P.open(pr.raw()), f2 = cp.msgSnap(cp.where(pr.current()).msg); [1, 2, 3, 5].forEach(function (k) { if (C.get(f2, k) !== undefined) C.set(to, k, C.get(f2, k)); }); }
+      var ctl = pr.controllers(), was = {}, leaving = pr.current(); Object.keys(ctl).forEach(function (k) { var at = k.split(':').map(Number); if (ctl[k].snap && at[1] < 1000) was[k] = pr.paramIn(at[0], at[1], leaving); });
+      pr.play(v); bank.live = v > 2 ? 1 : 0;
+      Object.keys(was).forEach(function (k) { var at = k.split(':').map(Number), x = pr.paramIn(at[0], at[1], v); if (x !== was[k]) tell(0x1e, new Map([[0x6a, new Map([[0x62, at[0]], [0x1d, true], [0x1a, 0], [0x1c, at[1]], [0x77, x]])]])); }); };     // a real one tells these too, before the snapshot
     var pg = new U.PodGo({ streams: [], write: function () { return Promise.reject(new Error('demo')); }, close: function () { return Promise.resolve(); } });
     pg.device = dev; pg.demo = kind; pg.waiters = []; pg.listeners = [];
     var tell = function (ev, body) {                  // a message from the pedal
-      setTimeout(function () { if (!pg.listeners) return; pg.heard = Date.now(); var m = new Map([[0x69, ev], [0x6a, body]]); pg.listeners.forEach(function (f) { f(m); }); pg.waiters = pg.waiters.filter(function (w) { if (w.ev === ev) { w.done(); return false; } return true; }); }, 0);
+      setTimeout(function () { if (!pg.listeners) return; pg.heard = Date.now(); if (ev !== 22) pg.spoke = pg.heard; var m = new Map([[0x69, ev], [0x6a, body]]); pg.listeners.forEach(function (f) { f(m); }); pg.waiters = pg.waiters.filter(function (w) { if (w.ev === ev) { w.done(); return false; } return true; }); }, 0);
     };
+    // as an HX Stomp does: a footswitch's light follows its block, and its colour goes dim and full with it
+    var full = {}, dim = function (c) { return [16, 8, 0].reduce(function (x, k) { return x | ((c >> k & 255) * 12 / 255 | 0) << k; }, 0); };
+    var lights = function () { var l = C.get(C.get(pr.sec, 3), 8); (l && l.a || []).forEach(function (sw, fs) { (sw && sw.a || []).forEach(function (e, i) { var d = C.get(e, 11), g = d && num(C.get(d, 8)), lit = C.get(d, 7); if (!d || num(C.get(d, 0)) !== 1 || pr.isIo(g) || pr.block(g).empty || lit === pr.block(g).enabled) return;
+      var id = [at.list, at.slot, fs, i].join(':'); if (lit) full[id] = num(C.get(d, 6));
+      C.set(d, 7, !lit); C.set(d, 6, { t: 'int', v: lit ? dim(full[id]) : full[id] === undefined ? 0x84ff00 : full[id], f: null }); }); }); };
     var refuse = function (cmd, why) { var e = new Error('command 0x' + cmd.toString(16) + ' refused (' + why + ')'); e.code = 'usb'; e.keep = true; throw e; };
     var num = function (v) { return v && typeof v === 'object' && 'v' in v ? v.v : v; };
     var slotOk = function (p, cmd) { var a = p.get(0x6b), b = p.get(0x6c); if (!lists[a] || !lists[a][b]) refuse(cmd, 'no such slot'); return [a, b]; };
@@ -118,10 +129,17 @@
       0x17: function () { return new Map([[0x6b, at.list], [0x6c, at.slot], [0x6d, txt(lists[at.list][at.slot].name)], [0x75, edited], [0x5c, hxtra ? pr.current() % 3 : hx ? pr.current() : Math.min(3, pr.current())]]); },
       0x14: function (p) { var a = slotOk(p, 0x14); at = { list: a[0], slot: a[1] }; load(); tell(4, null); return null; },
       0x16: function () { if (hxtra && bank.live) pg.blips = (pg.blips || 0) + 1; return hxtra ? bare(pr.save()) : pr.save(); },
-      0x65: function (p) { if (!hxtra) refuse(0x65, 'status 255'); if (p.size) press(p.get(0x5c)); return state(); },
+      0x65: function (p) { if (!hxtra) refuse(0x65, 'status 255'); var n = p.get(0x5c);
+        if (p.has(0x6d) || p.has(0x5d)) { if (n > 2 && !bank.made) refuse(0x65, 'no snapshots 4-6 yet'); if (p.has(0x6d)) pr.setSnapshotName(n, U.text(p.get(0x6d))); if (p.has(0x5d)) pr.setSnapshotColour(n, p.get(0x5d)); edited = true; tell(49, null); }
+        else if (p.size) press(n); return state(); },
       0x15: function (p) { pr = P.open(p.get(0x6e).slice()); edited = true; tell(20, null); return null; },
       0x46: function (p) { var a = slotOk(p, 0x46); lists[a[0]][a[1]] = { name: U.text(p.get(0x6d)).slice(0, 16), blob: pr.save() }; at = { list: a[0], slot: a[1] }; edited = false; tell(20, null); return null; },
       0x1e: function (p) { set(p); return null; },
+      0x29: function (p) { var g = p.get(0x62); if (!hxtra) refuse(0x29, 'not in the demo'); if (pr.isIo(g) || pr.block(g).empty) refuse(0x29, 'no block there'); pr.setBlockEnabled(g, p.get(0x3b), null); lights(); edited = true; tell(49, null); return null; },
+      0x2d: function (p) {
+        var g = p.get(0x62), b = pr.isIo(g) || !pr.isSlot(g) ? { empty: true } : pr.block(g); if (b.empty) return new Map([[13, g], [24, new Map([[19, 8]])]]);
+        var vals = function (x) { return x.values.map(function (v, k) { return x.types[k] === 'float' ? new U.F32(v) : v; }); };
+        return new Map([[13, g], [24, new Map([[19, 6], [20, new Map([[9, b.kind], [10, b.enabled], [24, new Map([[25, b.model]])], [11, new Map([[4, vals(b)]])]].concat(pr.second(g) ? [[12, new Map([[4, vals(pr.second(g))]])]] : []))]])]]); },
       0x58: function (p) { var v = p.get(0x5c) + (hxtra && bank.live ? 3 : 0); if (!pr.snapshots()[v] || pr.snapshots()[v].missing) refuse(0x58, 'no such snapshot'); pr.play(v); tell(42, new Map([[0x5c, v]])); return null; },
       0x4c: function () { return new Map([[0x3f, geq.on], [0x37, geq.vals.slice()]]); },
       0x19: function (p) { var i = p.get(0x76), v = num(p.get(0x77)); if (i === 203) geq.on = v; else if (geq.vals[i - 190] !== undefined) geq.vals[i - 190] = v; else refuse(0x19, 'no such setting'); return null; },
@@ -143,18 +161,22 @@
     // about how long the pedals take, so that waiting looks as it does with one
     var TIME = { 0x14: 90, 0x15: 120, 0x46: 350, 0x58: 40, 9: 500, 10: 200, 15: 200 };
     var channel = function (svc, does) { return { request: async function (cmd, p) {
-      if (dev.lookOnly && !U.lookOk(svc, cmd, p)) { var e = new Error('this version only looks at the ' + dev.name + ': nothing was sent'); e.keep = true; throw e; }
+      if (dev.lookOnly && !U.lookOk(svc, cmd, p, this.edit)) { var e = new Error('this version only looks at the ' + dev.name + ': nothing was sent'); e.keep = true; throw e; }
       await wait(TIME[cmd] || 1); if (!does[cmd]) refuse(cmd, 'not in the demo'); return does[cmd](p || new Map()); } }; };
     pg.ed = channel(6, editor); pg.lib = channel(2, librarian);
     pg.setParams = async function (items) {           // its own path in podgo-usb.js, straight to the wire
-      if (dev.lookOnly) refuse(0x1e, 'look-only');
+      if (dev.lookOnly && !pg.ed.edit) refuse(0x1e, 'look-only');
       await wait(2); items.forEach(function (it) { set(new Map([[0x62, it[0]], [0x1c, it[4] === undefined ? it[1] : it[4]], [0x1d, it[4] === undefined], [0x1a, it[5] ? 1 : 0], [0x77, it[3] && typeof it[2] === 'number' ? Math.round(it[2]) : it[2]]])); });
     };
+    if (hxtra) { var hum = setInterval(function () { if (pg.closed) clearInterval(hum); else tell(22, new Map([[0x52, 0], [0x44, 10], [0x79, 27], [0x6a, null]])); }, 100); }      // as one was seen to do
     if (hxtra) pg.feet = {                            // for the tests: what somebody does on the pedal itself. A change of bank isn't announced
       press: function (v) { var was = bank.live; press(v); if (was === bank.live) tell(42, new Map([[0x5c, v % 3]])); },
-      bypass: function (g, on) { pr.setBlockEnabled(g, on, pr.current()); edited = true; tell(49, null); },
+      bypass: function (g, on) { pr.setBlockEnabled(g, on, pr.current()); lights(); edited = true; tell(49, null); },
+      turn: function (g, k, v) { pr.setParam(g, k, v, null); edited = true; tell(0x1e, new Map([[0x6a, new Map([[0x62, g], [0x1d, true], [0x1a, 0], [0x1c, k], [0x77, v]])]])); },
+      remove: function (g) { pr.clearBlock(g); edited = true; tell(49, null); },
+      now: function () { return pr; },
       save: function () { lists[at.list][at.slot].blob = pr.save(); edited = false; tell(20, null); } };
-    pg.close = async function () { pg.listeners = []; };
+    pg.close = async function () { pg.listeners = []; pg.closed = true; };
     return pg;
   }
   var api = { KINDS: KINDS, BLANK: BLANK, open: open, build: build, bytes: bytes };

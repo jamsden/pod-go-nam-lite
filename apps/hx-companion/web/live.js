@@ -5,7 +5,7 @@
 // A backup is put back only as picked presets, each checked before and after it's saved, never the whole of it in one go.
 (function () {
   'use strict';
-  var A = window.CompanionApp, C = window.PGCodec, P = window.PGPreset, U = window.PODGOUSB, B = window.PGBlocks, api = window.companion;
+  var A = window.CompanionApp, C = window.PGCodec, P = window.PGPreset, X = window.PGHxtra, E = window.PGEdits, U = window.PODGOUSB, B = window.PGBlocks, api = window.companion;
   // no backup files from the demo's pretend pedal
   if (api) api = Object.assign({}, api, { unitBackup: function (label, bytes, whole) { return L.demo ? Promise.resolve({ path: 'no file, as this is the demo' }) : window.companion.unitBackup(label, bytes, whole).then(function (r) { if (r && !whole) L.keptIn = r.moved ? r.dir : null; return r; }); } });
   // the file a copy went to: its name, or all of where it is when the computer blocked Documents
@@ -46,29 +46,58 @@
   // An HX Stomp with HXtra's six snapshots. What it plays is read without 4-6, and reading it while one of those plays makes it go to 1-3
   // and back, which can be heard. So 4-6 come from the stored preset, as last saved, and while they play all of it does.
   // L.bank: what the pedal last said of its snapshots (null: no such firmware). L.bankFrom: where the preset shown came from.
+  // L.kept: the preset with all six as the app last knew them, and the slot it is in. pr follows every change made since (setMirror), so a
+  // snapshot of 4-6 still shows what was changed in it, saved or not, once another plays. known: 4-6 in it came from the pedal.
   async function rdBanks() {
     var pg = L.pg, b = await pg.snapBanks();
     if (!b) throw Object.assign(new Error('The ' + DEV() + ' didn\'t say which snapshot is playing.'), { keep: true });
     L.bank = b;
-    if (!b.made) { L.bankFrom = 'live'; return pg.readPreset(false); }
+    var moved = function () { return Object.assign(new Error('The ' + DEV() + ' changed preset while it was being read.'), { keep: true, moved: true }); };
+    var node = function (x) { return !!x && !!C.get(C.split(x).sections, X.KEY_SNAPS); };
+    var c0 = await pg.current(), c = c0, mem = L.can.blockRead && L.kept && L.kept.setlist === c0.setlist && L.kept.slot === c0.preset ? L.kept : null;
+    var done = function (blob, known) {
+      var pr = E.label(P.open(blob), b); if (b.made) pr.ownBank();
+      var out = pr.raw(); L.kept = { setlist: c.setlist, slot: c.preset, blob: out, pr: mem && mem.pr, known: known }; return out;      // (pr until this read is shown: it may be dropped for a change made meanwhile)
+    };
+    if (!b.made) {                                   // none yet: shown as the pedal makes them
+      var plays = await pg.readPreset(false); c = await pg.current(); if (c.preset !== c0.preset || c.setlist !== c0.setlist) throw moved();
+      L.bankFrom = 'live'; return done(X.withDefaults(plays, P, C) || plays, true);
+    }
     // A stored slot is read only once the pedal has been quiet for a while, and only if it is still on that preset with 4-6 in it. One slot
     // of an HX Stomp was found empty after presets were switched with the app connected (2027-01-01); that a read did it isn't shown.
-    var c0 = await pg.current(); await pg.quiet(1500);
-    var c = await pg.current(); b = await pg.snapBanks();
-    if (!b || !b.made || c.preset !== c0.preset || c.setlist !== c0.setlist) throw Object.assign(new Error('The ' + DEV() + ' changed preset while it was being read.'), { keep: true, moved: true });
+    if (!mem) { await pg.quiet(1500); c = await pg.current(); b = await pg.snapBanks(); }
+    if (!b || !b.made || c.preset !== c0.preset || c.setlist !== c0.setlist) throw moved();
     L.bank = b;
-    var kept = await pg.readStored(c.setlist, c.preset), node = kept && C.get(C.split(kept).sections, 0x64);
+    var stored = mem ? null : await pg.readStored(c.setlist, c.preset), known = mem ? mem.known : node(stored);
+    var base = mem ? (mem.pr ? mem.pr.raw() : mem.blob) : node(stored) ? stored : stored && X.withDefaults(stored, P, C) || stored;
+    if (node(base)) base = P.open(base).ownBank().raw();
     if (b.live) {
-      if (!kept) throw Object.assign(new Error('Snapshots 4-6 are playing and this preset was never saved. Save it on the ' + DEV() + ' to see it here.'), { keep: true });
-      L.bankFrom = node ? 'stored' : 'unsaved'; return kept;
+      if (!base) throw Object.assign(new Error('Snapshots 4-6 are playing and this preset was never saved. Save it on the ' + DEV() + ' to see it here.'), { keep: true });
+      var on = node(base) && L.can.blockRead ? await playingNow(pg, base, b.current, c) : null;     // (bankFrom only once it's read: until then what is shown, and may be edited, is what was)
+      L.bankFrom = on ? 'blocks' : known ? 'stored' : 'unsaved'; L.blocksOf = on ? b.current : null;
+      return done(on || base, known);
     }
-    var now = await pg.readPreset(false), all = node ? window.PGHxtra.withBank(now, kept, C) : null;
-    L.bankFrom = all ? 'both' : node ? 'stored' : 'unsaved';
-    return all || (node ? kept : now);
+    var now = await pg.readPreset(false), all = node(base) ? X.withBank(now, base, C) : null;
+    L.bankFrom = all && known ? 'both' : 'unsaved';
+    return done(all || X.withDefaults(now, P, C) || now, !!all && known);
+  }
+  function keepMirror() { if (L.kept && !L.kept.pr) L.kept.pr = L.mirror; }     // a read that isn't shown: what is known stays what it was
+  function setMirror(blob) { L.mirror = L.st ? P.open(blob) : null; if (L.kept) L.kept.pr = L.mirror; }
+  // The stored preset with what each block is set to now, or null when that can't be had: the pedal doesn't answer for its blocks, or has others
+  async function playingNow(pg, kept, snap, c) {
+    var infos = {}, bl = P.open(kept.slice()).blocks().filter(function (b) { return !b.empty; });
+    for (var i = 0; i < bl.length; i++) {
+      try { infos[bl[i].grid] = await pg.slotInfo(bl[i].grid); }
+      catch (e) { if (!/refused/.test(e.message)) throw e; L.can.blockRead = false; return null; }
+    }
+    var b = await pg.snapBanks(), now = await pg.current();
+    if (!b || b.current !== snap || now.preset !== c.preset || now.setlist !== c.setlist) throw Object.assign(new Error('The ' + DEV() + ' changed snapshot while it was being read.'), { keep: true, moved: true });
+    var pr = E.overlay(P, kept.slice(), infos, snap); return pr ? pr.raw() : null;
   }
   function bankNote() {
-    return !(L.st && L.bank) || L.bankFrom === 'live' ? '' : L.bankFrom === 'unsaved' ? ' Snapshots 4-6 aren\'t saved in it yet: save the preset on the ' + DEV() + ' to see them here.'
-      : L.bankFrom === 'both' ? ' Snapshots 4-6 are shown as last saved.' : ' Shown as last saved: changes not saved on the ' + DEV() + ' aren\'t here.';
+    if (!(L.st && L.bank) || L.bankFrom === 'live') return '';
+    if (L.can.blockRead) return L.bankFrom === 'unsaved' ? ' Snapshots 4-6 aren\'t saved in it yet: each shows its own settings once it is picked.' : L.bankFrom === 'stored' ? ' Shown as last saved: its blocks were changed on the ' + DEV() + ' since.' : '';
+    return L.bankFrom === 'unsaved' ? ' Snapshots 4-6 aren\'t saved in it yet: save the preset on the ' + DEV() + ' to see them as they are.' : L.bankFrom === 'both' ? ' Snapshots 4-6 are shown as last saved.' : ' Shown as last saved: changes not saved on the ' + DEV() + ' aren\'t here.';
   }
   // Going between 1-3 and 4-6, and saving, aren't always announced, and what is announced counts 0-2: so it is asked, every second and a half.
   var bankTimer = null;
@@ -80,11 +109,12 @@
       var b = r[0], c = r[1], was = L.bankSeen, S = A.S;
       if (L.pg !== pg || !b || S.unit !== u || L.selecting || L.snapping) return;
       if (c.preset !== u.slot || c.setlist !== u.setlist) return;       // another preset: its own message sees to that
-      L.bank = b; L.bankSeen = { made: b.made, live: b.live, edited: c.edited };
+      L.bank = b; L.bankSeen = { made: b.made, live: b.live, edited: c.edited, says: JSON.stringify([b.names, b.colours]) };
       if (b.current !== L.liveSnap) { L.liveSnap = b.current; if (S.preset && S.preset.snapshots()[b.current]) { S.snap = b.current; A.render(); } unitSnap = true; }
       // just saved there: not read for a moment (a slot read right after a save came back damaged on a POD Go)
       var saved = was && was.edited && !c.edited;
-      if (unitSnap || saved || (was && (was.made !== b.made || was.live !== b.live))) { clearTimeout(unitTimer); unitTimer = setTimeout(refreshFromUnit, saved ? 1500 : 150); }
+      if (saved) { L.kept = null; L.justSaved = true; if (L.can.knobs && !L.pending.size && !L.flushing && !editTimer) A.dirty(false); }
+      if (unitSnap || saved || (was && (was.made !== b.made || was.live !== b.live || was.says !== L.bankSeen.says))) { clearTimeout(unitTimer); unitTimer = setTimeout(refreshFromUnit, saved ? 1500 : 150); }
     }).catch(lost).finally(function () { if (L.pg === pg) bankSoon(1500); });
   }
   // The whole preset to the unit's edit buffer, and proof that it got there: now and then a POD Go ends up with an empty one instead
@@ -110,7 +140,7 @@
   }
   var FREE = 'New Preset';
   var MAX_BLOB = 60000;
-  var L = { pg: null, fw: null, lists: {}, full: {}, tab: 1, pending: new Map(), sentAt: {}, flushing: false, selecting: false, warnedSnap: false };
+  var L = { pg: null, can: X.can(null), fw: null, lists: {}, full: {}, tab: 1, pending: new Map(), sentAt: {}, flushing: false, selecting: false, warnedSnap: false };
 
   // every request to the unit goes through one queue: the editor stream takes one request at a time
   var chain = Promise.resolve();
@@ -135,7 +165,13 @@
       L.ro = !!(L.pg.device && (READ_ONLY.indexOf(L.pg.device.productId) >= 0 || L.st));
       L.knobs = L.fx && FX_KNOBS; L.blocks = L.fx && FX_BLOCKS;
       L.save = L.fx && FX_SAVE;
-      if (L.save) {                                    // only ever to one of its 128 slots
+      L.bank = L.bankSeen = L.bankFrom = L.kept = L.mirror = null; L.can = X.can(null);
+      if (L.st) {                                      // before the first read of what it plays. Edits only when asked for (main.js STOMP_EDIT), and in the demo
+        L.bank = await q(function () { return L.pg.snapBanks(); });
+        L.can = X.can(L.bank, !!L.bank && !!(L.demo || (api && api.stompEdit)) && await q(function () { return L.pg.allowEdits(); }));
+        L.knobs = L.can.knobs; L.save = L.can.save;
+      }
+      if (L.save && L.fx) {                                    // only ever to one of its 128 slots
         var sa = L.pg.saveAs.bind(L.pg);
         L.pg.saveAs = function (slot, name, setlist) { return fxSlotOk(setlist, slot) ? sa(slot, name, setlist) : Promise.reject(Object.assign(new Error('the ' + DEV() + ' has no such preset slot'), { keep: true })); };
       }
@@ -155,8 +191,6 @@
       SETLISTS = L.fx ? FX_LISTS : L.hx ? HX_LISTS : PODGO_LISTS; L.tab = L.hx ? 0 : 1; L.lists = {}; L.full = {};
       document.body.classList.add('live'); $('btnGeq').hidden = !L.pg.hasGlobalEq || !L.pg.hasGlobalEq(); $('btnGeq').title = 'The ' + DEV() + '\'s own EQ: it changes the sound of every preset'; L.meter = false; $('btnVu').hidden = true; document.body.classList.toggle('hxunit', L.hx);
       L.pg.onNotify(onNote);
-      L.bank = L.bankSeen = L.bankFrom = null;
-      if (L.st) L.bank = await q(function () { return L.pg.snapBanks(); });      // before the first read of what it plays
       if (L.hx) {                                      // the Helix's firmware, from what it is playing
         L.fw = null; L.fx6 = false;
         var held = P.open(await q(rd)), fwv = held.firmware(); L.fx6 = L.fx && !!(held.fxMods() & 32); L.fxVu = L.fx && !!(held.fxMods() & 64); L.hxVersion = (fwv >> 8) + '.' + (fwv & 0xff).toString(16);
@@ -180,6 +214,7 @@
       $('btnConnect').textContent = L.demo ? 'Leave the demo' : 'Disconnect'; $('btnDemo').hidden = true; $('btnConnect').classList.add('on');
       $('btnSaveUnit').hidden = !!L.ro && !L.save;
       if (bad) { A.status(bad.message, true); return; }
+      if (L.st && L.can.knobs) { A.status('Connected: ' + DEV() + ' firmware ' + L.hxVersion + ' with HXtra. Knobs, block on/off and snapshot names and colors go to it straight away; Save to device keeps them. Nothing else is sent to it.' + bankNote()); return; }
       if (L.ro && (L.knobs || L.blocks)) { A.status('Connected: ' + DEV() + ' firmware ' + L.hxVersion + '. ' + (L.knobs && L.blocks ? 'Changes' : L.blocks ? 'Block changes' : 'Knob changes') + ' here play on the ' + DEV() + ' straight away; ' + (L.save ? 'nothing is stored on it until you use Save to device.' : 'Save to device is off.')); return; }
       if (L.st) { A.status('Connected: ' + DEV() + ' firmware ' + L.hxVersion + ', look-only: nothing is written to it. Picking a preset or snapshot here selects it on the ' + DEV() + '.' + bankNote() + ' When you\'re done: Presets tab, Copy test report.'); return; }
       if (L.ro) { A.status('Connected: ' + DEV() + ' firmware ' + L.hxVersion + ', read-only: picking a preset or snapshot here selects it on the unit, but no changes are sent to it.'); return; }
@@ -193,7 +228,7 @@
     }
     finally {
       L.connecting = false; $('btnConnect').disabled = false; if (!L.pg) L.demo = null;
-      if (L.demo) A.status('Demo: a pretend ' + DEV() + (L.st ? ', look-only as in the app today' : '') + '. It makes no sound, and nothing in it is kept. ' + (Object.keys(L.demoBy || {}).length ? 'Leave the demo to connect your own pedal.' : 'Its presets are empty because the blocks come from ' + (L.hx ? 'HX Edit' : 'POD Go Edit') + ', which isn\'t on this computer.'));
+      if (L.demo) A.status('Demo: a pretend ' + DEV() + (L.can && L.can.knobs ? ' with HXtra: knobs and block on/off can be changed' : L.st ? ', look-only as in the app today' : '') + '. It makes no sound, and nothing in it is kept. ' + (Object.keys(L.demoBy || {}).length ? 'Leave the demo to connect your own pedal.' : 'Its presets are empty because the blocks come from ' + (L.hx ? 'HX Edit' : 'POD Go Edit') + ', which isn\'t on this computer.'));
     }
   }
   // The capture names: the unit's user IRs, by slot (the NAM block's Model knob shows them). Read only; a unit
@@ -329,7 +364,7 @@
   function geqEvent() { if (!geqTold) geqTold = setTimeout(function () { geqTold = null; if (A.geqShown()) readGeq(); }, 100); }
   $('btnGeq').onclick = function () { A.hooks.globalEq(); };
   A.hooks.devName = DEV;
-  A.hooks.lookOnly = function () { return !!(L.pg && L.st); };
+  A.hooks.lookOnly = function () { return !!(L.pg && L.st && !L.can.knobs); };
   // ---- a capture's input level: nam2ir.js puts 0.5, -0.5, 3 at the start of a NAM capture's IR, and in word 5
   // 10^(-input_level_dbu/20), or 0 when the .nam gave none. The NAM block trims its input by that, so at Input 5.0
   // the unit's input drives the model as the capture's own interface did. -> { nam, dbu (null: none) }
@@ -563,7 +598,7 @@
   }
   function offline(msg, bad) {
     $('btnConnect').textContent = 'Connect'; $('btnConnect').classList.remove('on'); $('btnDemo').hidden = STOMP; L.demo = null;
-    document.body.classList.remove('live'); document.body.classList.remove('hxunit'); L.st = null; L.hx = L.fx = L.fx6 = L.ro = L.knobs = L.blocks = L.warnedRo = false;
+    document.body.classList.remove('live'); document.body.classList.remove('hxunit'); L.st = null; L.can = X.can(null); L.kept = L.mirror = null; L.hx = L.fx = L.fx6 = L.ro = L.knobs = L.blocks = L.warnedRo = false;
     $('btnSaveUnit').hidden = true;
     if (A.S.unit) A.S.unit = null;
     clearTimeout(geqT); geqOut.clear(); $('btnGeq').hidden = $('btnVu').hidden = true; L.meter = L.fxVu = false; if (window.PGLevel) window.PGLevel.close(); meterShown(); A.S.geq = A.S.geqWas = null; A.closeGeq(); if (A.S.io === 'glob') { A.S.io = null; if (A.S.preset) A.render(); }
@@ -1467,7 +1502,7 @@
     if (!blob) blob = await q(function () { return rd(); });
     openUnit(blob);                                   // must parse before it reaches the editor
     A.loadBlob(blob, cur.name, null);
-    L.lastBuffer = blob; L.opened = (L.opened || 0) + 1;
+    L.lastBuffer = blob; setMirror(blob); L.opened = (L.opened || 0) + 1;
     A.S.unit = { setlist: cur.setlist, slot: cur.preset, name: cur.name };
     var info = typeof cur.snapshot === 'number' ? cur : await q(function () { return L.pg.current(); });
     L.liveSnap = typeof info.snapshot === 'number' ? playing(info.snapshot, A.S.preset) : null;
@@ -1506,11 +1541,12 @@
     if (nx && L.pg && !L.rescuing) openFromUnit(nx[0], nx[1]);
   }
   async function loadFromUnit(setlist, slot) {
+    var asked = A.S.dirty;
     if (!L.pg || L.busy || !A.confirmLose()) return;
     await matchStop(); if (!L.pg || L.busy) return;     // the pedal's input goes back before another preset is loaded
     if (L.st) {                                       // switching drops edits not saved on the pedal: ask first
       try { var now = await q(function () { return L.pg.current(); }); } catch (e) { lost(e); return; }
-      if (now.edited && !window.confirm('The ' + DEV() + ' has unsaved changes to the preset it is on. Loading another preset loses them. Load it anyway?')) return;
+      if (now.edited && !(asked && L.can.knobs) && !window.confirm('The ' + DEV() + ' has unsaved changes to the preset it is on. Loading another preset loses them. Load it anyway?')) return;
     }
     L.selecting = true;
     letGo(); A.dirty(false);                           // the changes were let go above, whatever happens to the load: never stuck on EDITED (GitHub issue 5)
@@ -1524,7 +1560,7 @@
   function showLive() {
     var u = A.S.unit; if (!u) return;
     $('fileName').textContent = slotLabel(u.setlist, u.slot);
-    $('fileName').title = L.st ? 'Look-only: what the ' + DEV() + ' has here. Nothing is sent to it.' : 'Live: changes play on the ' + DEV() + ' straight away. Nothing is stored on it until you use Save to device.';
+    $('fileName').title = L.st && L.can.knobs ? 'Live: changes play on the ' + DEV() + ' straight away. Nothing is stored on it until you use Save to device, or save on the pedal.' : L.st ? 'Look-only: what the ' + DEV() + ' has here. Nothing is sent to it.' : 'Live: changes play on the ' + DEV() + ' straight away. Nothing is stored on it until you use Save to device.';
   }
 
   // ---- snapshots: the app and the unit play the same one. Picking one here switches the unit (op 88) and reads
@@ -1540,7 +1576,8 @@
     if (!L.pg || !S.unit || !S.preset || mismatch()) return;
     var sn = S.preset.snapshots()[v];
     if (!sn || sn.missing) return;                    // snapshots 5 and 6 not in this preset yet: edit here only
-    if (S.preset.bank ? v >= 3 && !(L.bank && L.bank.made) : v >= 4 && !A.hooks.canPlay56()) return;     // the unit can't play 5 and 6 without the six-snapshot firmware
+    if (!S.preset.bank && v >= 4 && !A.hooks.canPlay56()) return;     // (HXtra makes its 4-6 on the first visit, from here as from its footswitch)
+                                                       // the unit can't play 5 and 6 without the six-snapshot firmware
     if (v === liveSnap() && !L.snapping) return;
     L.snapping++;
     var r0 = A.hist.rev(), u0 = S.unit;
@@ -1550,7 +1587,7 @@
       return q(async function () { if (L.st && L.bank) { L.bank = await L.pg.snapBanks(v) || L.bank; } else await L.pg.selectSnapshot(v); L.liveSnap = v; return rd(); });
     })().then(function (blob) {
       if (!blob || A.S.unit !== u0 || A.S.snap !== v) return;        // picked another one meanwhile: that one's read wins
-        if (A.hist.rev() !== r0) { unitTimer = unitTimer || setTimeout(refreshFromUnit, 600); return; }   // changed here meanwhile: keep that, look again after it is sent
+        if (A.hist.rev() !== r0) { keepMirror(); unitTimer = unitTimer || setTimeout(refreshFromUnit, 600); return; }   // changed here meanwhile: keep that, look again after it is sent
       reload(blob, { grid: S.grid, snap: v, unit: S.unit, name: S.name }, 'snap');
       A.status('Snapshot ' + (v + 1) + ' on the ' + DEV() + '.' + bankNote());
     }).catch(lost).finally(function () { setTimeout(function () { L.snapping--; }, 400); });
@@ -1565,23 +1602,87 @@
       return;
     }
     var pr = A.S.preset, ctl = pr.controllers()[grid + ':' + i];
+    if (L.st && (!editHere() || A.S.snap !== liveSnap())) { putBackSoon(); return; }
     if (ctl && ctl.snap && A.S.snap !== liveSnap()) {
       if (!L.warnedSnap) { L.warnedSnap = true; A.status('That knob belongs to another snapshot than the one playing: it changes here, and reaches the unit when you save.'); }
       return;
     }
     if (pr.helix && pr.isIo(grid) && (grid % pr.lay.n === pr.lay.split || grid % pr.lay.n === pr.lay.merge)) { A.hooks.edited(); return; }   // path B's own ends: with the preset
-    if (pr.isIo(grid)) { L.pending.set(grid + ':' + i, [grid, i, value, false]); flush(); return; }   // POD Go input and output: the same command
+    var it = wire(pr, grid, i, value, type);
+    if (L.st && !it) { putBackSoon(); return; }
+    if (!it) { if (it === null) A.status('That setting can\'t be sent to the unit live; it goes with Save to device.'); return; }
+    it[6] = i; L.pending.set(grid + ':' + i, it); flush();
+  };
+  // one setting as pg.setParams takes it. null: it can't be sent by itself; undefined: a model this app doesn't know
+  function wire(pr, grid, i, value, type) {
+    if (pr.isIo(grid)) return [grid, i, value, false];   // POD Go input and output: the same command
     if (i >= 1000) {                                  // a dual cab's second cab: the same command with 0x1a 1, as the unit's own events have it
       var k2 = i - 1000, own = pr.knobs(grid, 1);
-      L.pending.set(grid + ':' + i, [grid, k2, value, type === 'int', k2 >= own ? k2 - own : undefined, true]); flush(); return;
+      return [grid, k2, value, type === 'int', k2 >= own ? k2 - own : undefined, true];
     }
-    var b = pr.block(grid), n = A.info(b.model, b.values.length).params.length;
-    if (A.info(b.model, b.values.length).unknown) return;
+    var b = pr.block(grid), f = A.info(b.model, b.values.length, b.own), n = f.params.length;
+    if (f.unknown) return undefined;
     if (pr.helix && legacyCab(b)) n = pr.knobs(grid);  // its microphone comes after the knobs, as Trails does
-    if (n && i >= n && i - n > 0) { A.status('That setting can\'t be sent to the unit live; it goes with Save to device.'); return; }
-    L.pending.set(grid + ':' + i, n && i >= n ? [grid, i, value, type === 'int', i - n] : [grid, i, value, type === 'int']);   // past the knobs: Trails
-    flush();
-  };
+    if (n && i >= n && i - n > 0) return null;
+    return n && i >= n ? [grid, i, value, type === 'int', i - n] : [grid, i, value, type === 'int'];   // past the knobs: Trails
+  }
+  // ---- an HX Stomp with HXtra: one setting or one block's on/off at a time, in the snapshot playing (edits.js). L.mirror is the preset as the
+  // pedal has it: what was last read, with every change sent or told since. What can't be sent is put back here, so the two never part.
+  function editHere() { return L.can.knobs && !!L.mirror && !!L.bank && (!L.bank.live || (L.bankFrom === 'blocks' && L.blocksOf === liveSnap())); }
+  var backTimer = null;
+  function putBackSoon() { clearTimeout(backTimer); backTimer = setTimeout(function () { backTimer = null; putBack(); }, 250); }   // not in the middle of a drag
+  function putBack(why) {
+    var S = A.S; if (!L.mirror || !S.unit || !S.preset) return;
+    var tok = A.hist.mark(), held = L.lastBuffer, at = S.snap, here = editHere(), now = L.mirror.snapshot(liveSnap());
+    reload(L.mirror.raw(), { grid: S.grid, snap: now && !now.missing ? liveSnap() : S.snap, unit: S.unit, name: S.name }, 'refused', tok); L.lastBuffer = held;
+    A.status(why || (!here ? 'Not sent: the app can\'t see all of what the ' + DEV() + ' plays in this snapshot. Save the preset on the pedal, then try again.'
+      : at !== liveSnap() ? 'Not sent: only the snapshot that is playing can be changed on the ' + DEV() + '. Pick it first.'
+      : 'Not sent: for now only knobs, block on/off and snapshot names and colors can be changed on the ' + DEV() + '. The preset is as it was.'), true);
+  }
+  // Going between 1-3 and 4-6 isn't announced, so before anything is sent the pedal is asked whether it still plays what is on screen
+  var sureAt = 0;
+  async function sure(pg) {
+    if (performance.now() - sureAt < 300) return;
+    var u = A.S.unit, c = await pg.current(), b = await pg.snapBanks();
+    if (!u || c.preset !== u.slot || c.setlist !== u.setlist || !b || b.current !== liveSnap()) throw Object.assign(new Error('Not sent: the ' + DEV() + ' changed preset or snapshot just now.'), { keep: true, moved: true });
+    sureAt = performance.now();
+  }
+  function resync(e) {                                // after a change that didn't go: show what the pedal has
+    L.pending.clear(); sureAt = 0; lost(e);
+    if (!L.pg || !e.keep) return;
+    var u = A.S.unit;
+    q(function () { return L.pg.current(); }).then(function (c) {
+      if (!u || A.S.unit !== u) return;
+      if (c.preset !== u.slot || c.setlist !== u.setlist) { putBack(e.message); movedAway(); return; }
+      putBack(e.message); unitSnap = true; unitChanged(0);
+    }).catch(lost);
+  }
+  async function sendEdits(what) {
+    var S = A.S, u = S.unit, pg = L.pg;
+    for (var i = 0; i < 60 && (L.pending.size || L.flushing || L.snapping); i++) await sleep(50);
+    if (L.pg !== pg || S.unit !== u || !L.mirror) return;
+    var snap = liveSnap(), p = editHere() && S.snap === snap ? E.plan(P, L.mirror, S.preset, snap) : null, out = p && p.params.map(function (x) { return wire(S.preset, x[0], x[1], x[2], x[3]); });
+    if (!p || out.some(function (x) { return !x; })) { putBack(); return; }
+    if (!p.onoff.length && !out.length && !p.names.length && !p.colours.length) return;
+    var made = null;
+    L.flushing = true;
+    try {
+      await q(async function () {
+        await sure(pg);
+        for (var x of p.onoff) { await pg.setBlockOn(x[0], x[1]); if (L.mirror) E.apply(L.mirror, { onoff: [x], params: [] }, snap); }
+        if (out.length) { await pg.setParams(out); if (L.mirror) E.apply(L.mirror, { onoff: [], params: p.params }, snap); }
+        for (var n of p.names.map(function (x) { return [x[0], x[1], null]; }).concat(p.colours.map(function (x) { return [x[0], null, x[1]]; }))) {
+          if (n[0] > 2 && !L.bank.made) { L.bank = await pg.snapBanks(n[0]) || L.bank; L.liveSnap = made = n[0]; sureAt = 0; }     // HXtra has nowhere to keep it until 4-6 are made, which is by going there
+          await pg.labelSnapshot(n[0], n[1], n[2]); if (L.mirror) E.apply(L.mirror, n[1] !== null ? { onoff: [], params: [], names: [[n[0], n[1]]] } : { onoff: [], params: [], colours: [[n[0], n[2]]] }, snap);
+        }
+      });
+      p.params.forEach(function (x) { L.sentAt[x[0] + ':' + x[1]] = performance.now(); });
+      if (made !== null) { S.snap = made; A.render(); unitSnap = true; clearTimeout(unitTimer); unitTimer = setTimeout(refreshFromUnit, 150); }
+      A.status(what + ' On the ' + DEV() + ' now' + (made !== null ? ', which went to snapshot ' + (made + 1) + ' to make it' : '') + '; Save to device keeps it.');
+    } catch (e) { resync(e); }
+    finally { L.flushing = false; }
+    if (L.pending.size) flush();
+  }
   async function flush() {
     if (L.flushing) return;
     L.flushing = true;
@@ -1589,10 +1690,14 @@
       while (L.pending.size && L.pg) {
         var items = Array.from(L.pending.values()), now = performance.now();
         L.pending.forEach(function (it, key) { L.sentAt[key] = now; }); L.pending.clear();
-        await q(function () { return L.pg.setParams(items); });
+        await q(async function () {
+          if (L.st) await sure(L.pg);
+          await L.pg.setParams(items);
+          if (L.st && L.mirror) items.forEach(function (it) { L.mirror.setParam(it[0], it[6], it[2], liveSnap()); });
+        });
         await sleep(33);
       }
-    } catch (e) { lost(e); }
+    } catch (e) { if (L.st) resync(e); else lost(e); }
     finally { L.flushing = false; }
   }
   // ---- block changes, block on/off and snapshot names/colours go to the unit as a whole edit buffer (0x15, as
@@ -1622,6 +1727,7 @@
     return true;
   }
   function send(what, isBlocks) {
+    if (L.st && L.can.knobs) { if (L.pg && A.S.unit && !mismatch()) sendEdits(what).catch(lost); return; }
     if (!canSend()) return;
     if (L.matching) { matchStop().then(function () { send(what, isBlocks); }); return; }
     var S = A.S, tok = A.hist.mark(), sent = S.preset.save(), keep = { grid: S.grid, snap: S.snap, unit: S.unit, name: S.name };
@@ -1691,6 +1797,7 @@
   // Undo or redo: the whole preset goes, checked like a block change, and the unit goes to the snapshot shown
   A.hooks.restored = function (what) {
     if (!L.pg || !A.S.unit || mismatch()) return;
+    if (L.st && L.can.knobs && A.S.snap !== liveSnap()) { putBack('Not undone: that change was in another snapshot than the one playing. Pick it first.'); return; }
     L.pending.clear(); clearTimeout(editTimer);
     editTimer = setTimeout(function () { editTimer = null; send(what, true); }, 250);   // a few quick undos go as one
     A.hooks.snap(A.S.snap);
@@ -1700,7 +1807,7 @@
   function reload(blob, keep, how, tok) {
     var S = A.S, was = S.dirty;
     A.hist.flush();
-    S.preset = P.open(blob); L.lastBuffer = blob;
+    S.preset = P.open(blob); L.lastBuffer = blob; setMirror(blob);
     if (L.liveSnap >= S.preset.snapCount()) L.liveSnap = S.preset.current();      // 5 or 6 was playing and has gone
     if (keep.grid === null && S.io !== null) S.grid = null;          // the input or output card stays open
     else S.grid = keep.grid !== null && !S.preset.block(keep.grid).empty ? keep.grid : (S.preset.blocks().find(function (b) { return !b.empty; }) || { grid: null }).grid;
@@ -1728,6 +1835,7 @@
     if (!(m instanceof Map)) return;
     var ev = m.get(0x69), body = m.get(0x6a);
     if (ev === 4) {                                   // a preset was loaded on the unit
+      L.kept = null;
       if (L.selecting) return;
       if (!A.S.dirty) setTimeout(function () { if (L.pg) readCurrent().catch(lost); }, 300);
       else movedAway();
@@ -1751,15 +1859,38 @@
     if (two) { if (!A.S.preset.second(grid)) return; k = 1000 + k + (p.get(0x1d) === false ? A.S.preset.knobs(grid, 1) : 0); }
     else if (p.get(0x1d) === false) {                      // an extra value (Trails): it sits after the knobs
       var eb = A.S.preset.block(grid); if (!eb || eb.empty) return;
-      k = (A.S.preset.helix && legacyCab(eb) ? A.S.preset.knobs(grid) : A.info(eb.model, eb.values.length).params.length) + k;
+      k = (A.S.preset.helix && legacyCab(eb) ? A.S.preset.knobs(grid) : A.info(eb.model, eb.values.length, eb.own).params.length) + k;
     }
     if (v && typeof v === 'object' && 'v' in v) v = v.v;
     if (performance.now() - (L.sentAt[grid + ':' + k] || 0) < 1000) return;   // our own change coming back
+    if (L.st && L.bank) { heard.set(grid + ':' + k, [grid, k, v]); hearKnobs(); return; }
     A.hist.before('on the ' + DEV());
     try { A.S.preset.setParam(grid, k, v, null); } catch (e) { return; }
+    if (L.mirror) try { L.mirror.setParam(grid, k, v, null); } catch (e) { /* not there */ }
     A.hist.touch('on the ' + DEV()); A.mark(true);
     // while a knob on the unit turns: redraw at most every 60 ms (not only once it stops)
     if (A.shows(grid) && !reRender) reRender = setTimeout(function () { reRender = null; A.renderBlock(); }, 60);
+  }
+
+  // An HX Stomp also tells every knob that gets another value from a change of snapshot, and before it says that one changed: taken as it
+  // comes, that would go in the snapshot being left (seen 2027-01-01). So it is asked first which one plays; if another does, its read shows them.
+  var heard = new Map(), hearing = false;
+  function hearKnobs() {
+    if (hearing) return; hearing = true;
+    var pg = L.pg, u = A.S.unit;
+    q(function () { return pg.snapBanks(); }).then(function (b) {
+      var all = Array.from(heard.values()); heard.clear();
+      if (L.pg !== pg || !u || A.S.unit !== u || !A.S.preset) return;
+      if (!b || L.snapping || L.selecting || b.current !== liveSnap() || A.S.snap !== b.current) { bankSoon(100); return; }
+      A.hist.before('on the ' + DEV()); var did = false;
+      all.forEach(function (x) {
+        try { if (A.S.preset.paramIn(x[0], x[1], b.current) === x[2]) return; A.S.preset.setParam(x[0], x[1], x[2], b.current); did = true; } catch (e) { return; }
+        if (L.mirror) try { L.mirror.setParam(x[0], x[1], x[2], b.current); } catch (e) { /* not there */ }
+      });
+      if (!did) return;
+      A.hist.touch('on the ' + DEV()); A.mark(true);
+      if (all.some(function (x) { return A.shows(x[0]); }) && !reRender) reRender = setTimeout(function () { reRender = null; A.renderBlock(); }, 60);
+    }).catch(lost).finally(function () { hearing = false; if (heard.size && L.pg === pg) hearKnobs(); });
   }
 
   // Changes made on the unit other than knobs (block on/off, model, move, add, remove, snapshot): read the edit
@@ -1785,14 +1916,21 @@
     var r0 = A.hist.rev();
     var S = A.S, followSnap = unitSnap || S.snap === liveSnap() || !!(L.bank && !S.preset.snapshots()[liveSnap()]);   // (4-6 playing, not shown until now)
     unitSnap = false;
+    var saved = L.justSaved; L.justSaved = false;
     q(function () { return rd(); }).then(function (blob) {
       if (L.selecting || !A.S.unit) return;
-      if (A.hist.rev() !== r0) { unitChanged(0); return; }     // something changed here during the read: look again
-      if (L.lastBuffer && sameBytes(blob, L.lastBuffer)) { if (L.st && L.bank && followSnap) A.status('Snapshot ' + (liveSnap() + 1) + ' on the ' + DEV() + '.' + bankNote()); return; }
+      if (L.st && L.snapping) { keepMirror(); L.justSaved = L.justSaved || saved; unitSnap = true; unitChanged(0); return; }     // another snapshot was picked here during the read: that one's own read shows it
+      if (A.hist.rev() !== r0) { keepMirror(); L.justSaved = L.justSaved || saved; unitChanged(0); return; }     // something changed here during the read: look again
+      if (L.lastBuffer && sameBytes(blob, L.lastBuffer)) { keepMirror(); if (L.st && L.bank && followSnap) A.status('Snapshot ' + (liveSnap() + 1) + ' on the ' + DEV() + '.' + bankNote()); return; }
       var got = openUnit(blob);
+      if (L.st && L.can.knobs && S.snap === liveSnap() && E.alike(P, got, S.preset, liveSnap())) {          // our own change, come round, with its switch's light: not a step of its own
+        var edited = S.dirty; if (sameBytes(blob, S.preset.raw())) { L.lastBuffer = blob; setMirror(blob); } else { reload(blob, { grid: S.grid, snap: S.snap, unit: S.unit, name: S.name }, 'snap'); A.mark(edited); }
+        return;
+      }
       if (typeof L.liveSnap === 'number') L.liveSnap = playing(L.liveSnap, got);   // a switch to 5 or 6 on the unit reports 4
       var keep = { grid: S.grid, snap: followSnap ? liveSnap() : S.snap, unit: S.unit, name: S.name };
-      reload(blob, keep, 'unit');
+      var went = L.st && L.can.knobs && followSnap && S.preset.current() !== liveSnap();       // only another snapshot: not a step to undo
+      reload(blob, keep, went ? 'snap' : 'unit'); if (saved && L.can.knobs && !L.pending.size && !editTimer) A.dirty(false);     // what it holds is what it saved
       A.status('Updated from the ' + DEV() + '.' + bankNote());
     }).catch(lost);
   }
@@ -1842,7 +1980,8 @@
       ok.checked = false;
       go.disabled = !free && !ok.checked;
       ov.querySelector('#sv-info').textContent = (free ? 'The slot is named "' + FREE + '", so it looks free; a copy of what\'s there is kept first anyway. ' : '') +
-        'The unit loads that slot, takes this preset into its edit buffer and saves it there, then the app reads it back to check.';
+        (L.st ? 'The ' + DEV() + ' saves what it is playing, with all its snapshots, and the app reads it back to check.'
+          : 'The unit loads that slot, takes this preset into its edit buffer and saves it there, then the app reads it back to check.');
     }
     ok.onchange = function () { go.disabled = !ok.checked; };
     list.onchange = function () { fillSlots(firstFree(+list.value)); };
@@ -1869,7 +2008,40 @@
     return out;
   }
 
+  // An HX Stomp with HXtra saves what it plays itself (0x46), so all six snapshots go as the pedal has them: nothing is sent back to it first
+  async function saveStomp(setlist, slot, name) {
+    var S = A.S, pg = L.pg, u = S.unit, where = slotLabel(setlist, slot), keep = S.grid, said = false;
+    if (!u || !L.mirror) { A.status('Not saved: the preset here isn\'t the one the ' + DEV() + ' is playing. Click it in the list first.', true); return; }
+    for (var i = 0; i < 100 && (L.pending.size || L.flushing || L.snapping || editTimer || unitTimer); i++) await sleep(50);
+    if (L.pg !== pg || S.unit !== u || L.selecting) return;
+    L.selecting = true; $('btnSaveUnit').disabled = true;
+    try {
+      A.status('Saving to ' + where + ': keeping a copy of what\'s there…');
+      var was = nameAt(setlist, slot), old = await q(async function () { await pg.quiet(1500); return pg.readStored(setlist, slot); });
+      if (!old && !isFree(setlist, slot)) throw Object.assign(new Error('what\'s there couldn\'t be read to keep a copy. Nothing was saved.'), { keep: true });
+      var bk = old && await api.unitBackup(where + ' ' + was, C.packPlain({ format: 'hx-preset', version: 1, device: 'helix', name: was, saved: new Date().toISOString(), source: { setlist: setlist, slot: slot }, blob: old }));
+      A.status('Saving to ' + where + '…');
+      var want = null, six = false;
+      await q(async function () { sureAt = 0; await sure(pg); want = P.open(L.mirror.raw()); six = L.bank.made; said = true; await pg.saveAs(slot, name, setlist); });
+      await sleep(1000);
+      var back = await q(async function () {
+        await pg.quiet(1500); var got = await pg.readStored(setlist, slot), c = await pg.current();
+        if ((c.preset !== slot || c.setlist !== setlist) && got && !E.differs(P, P.open(got), want).length) await pg.select(slot, setlist);      // saved somewhere else: go on with that one, now that it is known to be there
+        return got;
+      });
+      var got = back && P.open(back), kept = old ? ' Previous contents kept in ' + keptAs(bk) + '.' : '';
+      if (!got || !got.blocks().some(function (b) { return !b.empty; }) && want.blocks().some(function (b) { return !b.empty; })) throw Object.assign(new Error(where + ' reads back empty.' + kept), { keep: true });
+      var no6 = six && !got.bank, diff = E.differs(P, got, want).filter(function (n) { return six || n < 4; });
+      L.kept = null; await loadLists(); await readCurrent();
+      if (keep !== null && !A.S.preset.block(keep).empty) { A.S.grid = keep; A.render(); }
+      A.status('Saved "' + name + '" to ' + where + '.' + (no6 ? ' Snapshots 4-6 are not in it: check them on the pedal.' : diff.length ? ' Snapshot' + (diff.length > 1 ? 's ' : ' ') + diff.join(', ') + ' came back different from what was here: what you see now is what was saved.' : ' Read back: as it was here, with ' + (six ? 'all six snapshots.' : 'its snapshots.')) + kept, no6 || diff.length > 0);
+    } catch (e) {
+      var err = new Error('Saving to ' + where + ' stopped: ' + e.message + (said ? ' Check the slot on the pedal before saving again.' : '')); err.keep = e.keep; lost(err);
+    } finally { $('btnSaveUnit').disabled = false; setTimeout(function () { L.selecting = false; }, 600); }
+  }
+
   async function saveToUnit(setlist, slot, name) {
+    if (L.st) return saveStomp(setlist, slot, name);
     var S = A.S, where = slotLabel(setlist, slot), oldName = nameAt(setlist, slot);
     var blob, keepGrid = S.grid, keepIo = S.io, keepSnap = S.snap;
     try {

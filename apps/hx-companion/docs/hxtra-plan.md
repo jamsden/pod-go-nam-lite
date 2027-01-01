@@ -8,10 +8,11 @@ Draft for review, 2027-01-01. Reasons and terms are in [hxtra-design.md](hxtra-d
 | 1 | HXtra presets open correctly from a file | No, but sample presets help | M | A real preset |
 | 2 | Look-only on a real Stomp | **Yes** | M | 1, D1–D3 |
 | 3 | Firmware requests F1–F3 | Yes | M | D4, HXtra's author |
-| 4 | Editing | **Yes** | L | 2; F2 for editing 4–6 |
+| 4 | Editing | **Yes** | L | 2 |
 | 5 | Settings page, footswitches, Tap command | Yes | L | 4; F1 and F3 for settings |
 
-Phase 3 can run beside 1 and 2. After Phase 2 there is something useful even if the rest never happens.
+Phase 3 can run beside the others: editing does not wait for it (decided 2027-01-01). After Phase 2 there is something useful even if
+the rest never happens.
 
 ## Phase 0: setup (done 2027-01-01)
 
@@ -50,7 +51,7 @@ unchanged save is byte-identical; other pedals' presets unaffected.
 - [x] Detect HXtra; treat refusal as unknown and keep the connection.
 - [x] Ask for the live bank before reading the edit buffer. Also ask every 1.5 seconds, as a change of bank may not be announced.
 - [ ] Add **Read live**.
-- [x] Switch among six snapshots. Offer 4–6 only if they exist, so that looking never creates them.
+- [x] Switch among six snapshots. Since 2027-01-01 4–6 always show; only picking one creates them, not looking.
 - [x] Extend the pretend pedal in `web/demo.js` with an HXtra Stomp.
 
 **Firmware for the trial:** HXtra `next`. Running it from RAM needs Line 6's stock 3.80.0 installed, so if HXtra is installed on
@@ -78,16 +79,27 @@ with HX Edit.
 
 ## Phase 4: editing
 
-Each step is proven on **one spare preset** before the next begins.
+Uses what HXtra `next` has today. What the connected firmware allows is decided in one place, `can()` in `web/hxtra.js`, so if
+HXtra gains F1–F3 that is where the app learns of it. Each step is proven on **one spare preset** before the next begins.
 
-- [ ] 4a. Single knobs and block on/off, not saved.
-- [ ] 4b. Renames and colours of snapshots.
-- [ ] 4c. Whole-preset writes, not saved: add, remove and move blocks.
-- [ ] 4d. Save, with the copy, the read-back and the comparison.
-- [ ] 4e. Edit values in 4–6, if F2 exists and the footswitch rows are explained.
-- [ ] 4f. Whole-pedal backup and restore, including 4–6: turn on stored reads for the Stomp (`quickRead`), with no silent fallback.
+- [ ] 4a. Single knobs and block on/off in all six snapshots, not saved. Built 2027-01-01. Works in all six
+      snapshots of a real HX Stomp. Off unless started with `COMPANION_STOMP_EDIT=1`.
+      To check on the pedal:
+  - [x] knobs (`0x1e`) and block on/off (`0x29`) work, and the preset read back has the footswitch light following its block
+  - [x] reading single blocks (`0x2d`) works in 1–3
+  - [x] reading single blocks shows unsaved changes in 4–6 (whether it can be heard was not listened for)
+  - [ ] a preset with unused snapshots (most have some) behaves the same: the test preset used all three
+  - [x] changes in 4–6 stay in that snapshot after a save; 1–3 are unchanged
+- [ ] 4b. Renames and colours of snapshots, with HXtra's own `0x65`. Built 2027-01-01. Names work on a real HX
+      Stomp; **colours only on the demo pedal so far**. All six
+      snapshots now show in every preset (asked for by the user), so picking 4–6 makes them, as the footswitch does.
+- [ ] 4c. Save, with the copy, the read-back and the comparison. Built 2027-01-01 with the pedal's own save (`0x46`), so no preset is
+      written back to it. Saved once on a real HX Stomp, all six read back right; **to another slot only on the demo pedal so far**. Tell HX-Companion's author before proposing it, so work isn't done twice.
+- [ ] 4d. Whole-preset writes: add, remove and move blocks. All six snapshots must change together, because they refer to blocks by
+      position. Start from the stored preset, and only when the pedal has no unsaved changes.
+- [ ] 4e. Whole-pedal backup and restore, including 4–6: turn on stored reads for the Stomp (`quickRead`), with no silent fallback.
 
-**Must pass before 4d is offered:** 50 saves in a row on the spare preset with sections `0x64` and `0x65` identical each time;
+**Must pass before 4c is on by default:** 50 saves in a row on the spare preset with sections `0x64` and `0x65` identical each time;
 a pulled USB cable during a save leaves a usable copy; v1.2.1 and stock are refused.
 
 ## Phase 5: extras

@@ -10,6 +10,8 @@ const { pathToFileURL } = require('url');
 // The look-only HX Stomp test version (stomp-test.config.js sets stompTest in its package.json): its own data folder, so it
 // never touches the real app's favourites or backups, and it connects to an HX Stomp or Stomp XL only.
 const STOMP = require('./package.json').stompTest === true || process.env.COMPANION_STOMP === '1';
+// with HXtra on it: knobs and block on/off may be changed too. Only when asked for, and never saved by the app
+const STOMP_EDIT = STOMP && process.env.COMPANION_STOMP_EDIT === '1';
 // Test Pilot (package.json testPilot): the development copy. Its own name, id and data folder, no podgocompanion:// link
 // and no update check, so it runs beside the release and never touches the release's data.
 const PILOT = !STOMP && require('./package.json').testPilot === true;
@@ -137,7 +139,7 @@ function createWindow() {
   win = new BrowserWindow({
     width: devSize ? +devSize[1] : 1360, height: devSize ? +devSize[2] : 900, minWidth: 1000, minHeight: 720, title: TITLE, backgroundColor: '#100e1f',
     // hidden or covered, the page must go on reading the pedal: Chromium slows a hidden page's timers to one a minute
-    webPreferences: { backgroundThrottling: false, contextIsolation: true, sandbox: true, nodeIntegration: false, preload: path.join(__dirname, 'preload.js'), additionalArguments: STOMP ? ['--hx-stomp-test'] : (PILOT ? ['--hx-test-pilot'] : []).concat(METERS ? ['--hx-meters'] : []) }
+    webPreferences: { backgroundThrottling: false, contextIsolation: true, sandbox: true, nodeIntegration: false, preload: path.join(__dirname, 'preload.js'), additionalArguments: STOMP ? ['--hx-stomp-test'].concat(STOMP_EDIT ? ['--hx-stomp-edit'] : []) : (PILOT ? ['--hx-test-pilot'] : []).concat(METERS ? ['--hx-meters'] : []) }
   });
   win.webContents.setWindowOpenHandler(({ url, frameName, features }) => {
     if (/^eqpanel-\d+$/.test(frameName) && url === 'about:blank') {   // an effect, popped out: size and place come with the request; a pedal can be small

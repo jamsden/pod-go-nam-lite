@@ -278,7 +278,7 @@
 
   function wrapper() {
     if (S.preset.helix) return C.packPlain({ format: 'hx-preset', version: 1, device: 'helix', name: S.name, saved: new Date().toISOString(),
-      blob: S.preset.save() });
+      blob: isStomp() ? window.PGHxtra.dropIdle(S.preset.save(), C) : S.preset.save() });
     return C.packPlain({ format: 'podgo-preset', version: 1, name: S.name, saved: new Date().toISOString(),
       firmware: { sixSnapshots: S.preset.hasSix() }, blob: S.preset.save() });
   }

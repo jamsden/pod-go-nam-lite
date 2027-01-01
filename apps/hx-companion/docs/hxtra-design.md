@@ -84,17 +84,18 @@ Stomp, those saved by 3.80 itself had 11 (10 of 11), and those from older firmwa
 loads both kinds. We still cut to 11 before sending: the part of its reader we read shows no limit on the number of rows.
 
 In a preset **file**, 4–6 can therefore be edited like the others. Only the fields that changed are written over the original
-bytes. On the pedal, editing them still waits for F2.
+bytes. On the pedal they are edited one setting at a time while they play (section 6).
 
 Where the values come from:
 
 | Situation | Source | Shown as |
 |---|---|---|
 | Names, colours, which is playing | `0x65`, live | Live |
-| Values in 4–6 | Stored preset, `0x04` | "As last saved" |
+| Values in 4–6 not yet played since connecting | Stored preset, `0x04`. After that the app keeps what it last saw or changed in each | "As last saved" until then |
+| Values in the one of 4–6 that is playing, when editing is on | Each block asked with `0x2d`, laid over the stored preset | Live |
 | Values in 1–3 | Edit buffer, `0x16` | Live |
 
-Unsaved changes inside 4–6 cannot be read today. The app must say so and not show saved values as live.
+Unsaved changes in a snapshot of 4–6 that is not playing cannot be read today. The app must say so and not show saved values as live.
 
 ### 3. Reading without disturbing the sound
 
@@ -141,7 +142,9 @@ offers whole-preset writes or moves for it.
 |---|---|
 | The gate opens command by command, only after `0x65` has answered in this connection | D2 |
 | The gate checks parameters, not just the command number | `0x65` both reads and renames |
-| Single knob changes (`0x1e`) come first | They do not rewrite the preset |
+| Single knob changes (`0x1e`) and block on/off (`0x29`) come first | They do not rewrite the preset |
+| Only the snapshot playing is changed, and the pedal is asked which one that is just before | Going between 1–3 and 4–6 is not announced |
+| A change that can't go as single edits is put back in the app (`web/edits.js`) | The app must never show something the pedal does not have, or a later knob could reach the wrong block |
 | Before a whole write, read the stored preset and keep a copy on disk | Recovery |
 | Send **either none or all** of HXtra's sections | If `0x65` is sent without `0x64`, HXtra takes it that the preset has no snapshots 4–6 |
 | Cut a snapshot's footswitch rows to 11 before sending | See section 2 |
@@ -171,10 +174,10 @@ depends on request F1.
 | # | Request | Why | If declined |
 |---|---|---|---|
 | F1 | A feature list in every build: extend `0x36` with the version and the features built in | Ends the guessing about NAM, knobs and settings | Keep the manual choice and value counts |
-| F2 | A read of 4–6 as they are now, without switching banks | Live view, and editing 4–6 | Saved values only; 4–6 stay read-only |
+| F2 | A read of 4–6 as they are now, without switching banks | All of 4–6 live, not only the one playing | The one playing is read block by block; the others show as last saved |
 | F3 | Include `HX_EDITOR_EXTRAS` in setup-page builds | The settings page is useless without it | No settings page |
 
-Phases 1 and 2 need none of these.
+Phases 1, 2 and 4 need none of these.
 
 ## Risks
 
@@ -191,4 +194,12 @@ Phases 1 and 2 need none of these.
 - **Read in the code:** the app behaviour above, the formats, the gate, and the backup trap.
 - **Taken from HXtra's notes:** everything about pedals in the tables. We have not repeated it.
 - **Our own check on firmware files:** v1.2.1's edit-buffer read does not go through HXtra's extra sections.
-- **Nothing here has been run on a pedal by us.**
+- **Found in the stock firmware by disassembly, then run by us on an HX Stomp:** `0x29`, which takes a block's position and on or off.
+  After it the pedal updates the block's footswitch light in the preset by itself. After a knob that a pedal or switch controls, it
+  copies the value into the snapshot playing. `web/edits.js` allows for both, or undo would be refused.
+- **Run by us on an HX Stomp:** reading presets and showing and switching all six snapshots, and knobs, block on/off and single-block
+  reads (`0x2d`) in snapshots 1 and 2. Editing 4–6, names, and
+  the pedal's own save (`0x46`) were run once on one preset.
+- **Seen there, and allowed for:** 4–6 are made as copies of 1–3. A change of snapshot is told as knob changes first (`0x1e`), before
+  anything says it changed, so the app asks which one plays before it believes one. The controllers (section 4) come in the opposite
+  order in the preset as it plays and as saved. Message 22 (a global setting) can come ten times a second with nobody touching it.
