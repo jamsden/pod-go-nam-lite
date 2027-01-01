@@ -51,7 +51,13 @@
     if (!b) throw Object.assign(new Error('The ' + DEV() + ' didn\'t say which snapshot is playing.'), { keep: true });
     L.bank = b;
     if (!b.made) { L.bankFrom = 'live'; return pg.readPreset(false); }
-    var c = await pg.current(), kept = await pg.readStored(c.setlist, c.preset), node = kept && C.get(C.split(kept).sections, 0x64);
+    // A stored slot is read only once the pedal has been quiet for a while, and only if it is still on that preset with 4-6 in it. One slot
+    // of an HX Stomp was found empty after presets were switched with the app connected (2027-01-01); that a read did it isn't shown.
+    var c0 = await pg.current(); await pg.quiet(1500);
+    var c = await pg.current(); b = await pg.snapBanks();
+    if (!b || !b.made || c.preset !== c0.preset || c.setlist !== c0.setlist) throw Object.assign(new Error('The ' + DEV() + ' changed preset while it was being read.'), { keep: true, moved: true });
+    L.bank = b;
+    var kept = await pg.readStored(c.setlist, c.preset), node = kept && C.get(C.split(kept).sections, 0x64);
     if (b.live) {
       if (!kept) throw Object.assign(new Error('Snapshots 4-6 are playing and this preset was never saved. Save it on the ' + DEV() + ' to see it here.'), { keep: true });
       L.bankFrom = node ? 'stored' : 'unsaved'; return kept;

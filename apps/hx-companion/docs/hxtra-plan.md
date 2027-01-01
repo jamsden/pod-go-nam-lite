@@ -25,7 +25,7 @@ Phase 3 can run beside 1 and 2. After Phase 2 there is something useful even if 
 
 **Done when** tests pass and demo mode shows a Stomp. Both seen.
 
-## Phase 1: read HXtra presets, offline (built 2027-01-01, waiting for a real preset)
+## Phase 1: read HXtra presets, offline (built 2027-01-01; values in 4–6 still to check)
 
 - [x] `web/hxtra.js`: parse and build sections `0x64` and `0x65`; refuse wrong lengths and unknown versions.
 - [x] `web/preset.js`: show 4–6 as snapshots, leaving the original bytes untouched on save.
@@ -34,7 +34,7 @@ Phase 3 can run beside 1 and 2. After Phase 2 there is something useful even if 
 - [x] More Blocks presets: detect and show the banner.
 - [x] `asLoaded`: accept `0x64` and `0x65`.
 - [x] Explain the 11 or 13 footswitch rows: 3.80 writes 11, older firmware wrote 13 (see the design).
-- [x] Open a preset with snapshots 4–6 from a real Stomp: shown and switched live, 2027-01-01. Values not yet compared one by one.
+- [x] Open a preset with snapshots 4–6 from a real Stomp: shown and switched live, 2027-01-01. Values still to check: in that preset 4–6 were copies of 1–3.
 
 **Tests:** made-up presets with and without each section, cut short, and with an unknown version; every added model and knob;
 unchanged save is byte-identical; other pedals' presets unaffected.

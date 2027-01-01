@@ -465,6 +465,16 @@
     }
     this.stirred = 0;
   };
+  // Wait until nothing was asked to change, and the unit has said nothing, for ms; 8 s at most, then an error that keeps the link.
+  PodGo.prototype.quiet = async function (ms) {
+    var end = Date.now() + 8000;
+    for (;;) {
+      var left = ms - (Date.now() - Math.max(this.stirred || 0, this.movedAt || 0, this.heard || 0));
+      if (left <= 0) return;
+      if (Date.now() + left > end) { var e = fail("The device is busy, so its saved preset wasn't read. Click the preset again in a moment."); e.keep = true; throw e; }
+      await sleep(left);
+    }
+  };
   PodGo.prototype.current = async function () {
     var r = await this.ed.request(CMD.CURRENT);
     return { setlist: r.get(K.SETLIST), preset: r.get(K.PRESET), name: text(r.get(K.NAME) || new Uint8Array(0)),
@@ -542,7 +552,7 @@
     var loaded = this.event(4, 4000);                // "preset loaded"
     await this.ed.request(CMD.LOAD, new Map([[K.SETLIST, setlist], [K.PRESET, preset]]), 5000);
     if (!(await loaded)) await this.settle(500);     // no event seen: give it a moment anyway
-    this.stirred = Date.now();
+    this.stirred = this.movedAt = Date.now();
   };
   // Switch the active snapshot in the edit buffer (0-based), as a snapshot footswitch does: op 88 {0x5c (92) index}.
   // fretwire docs: edit.rs switch_snapshot (byte-identical to HX Edit's). Nothing is stored. A refusal keeps the link.
