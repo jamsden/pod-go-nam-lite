@@ -111,7 +111,10 @@ HXtra gains F1–F3 that is where the app learns of it. Each step is proven on *
 ## Phase 5: extras
 
 - [ ] HXtra settings page.
-- [ ] FS6–FS10 by name (they are MIDI CC 20–24), then assigning them.
+- [x] FS6–FS10 by name (they are MIDI CC 20–24): the footswitch panel switches between FS1–5 and Hold: FS6–10. Built 2027-01-01.
+  Checked on a real HX Stomp with a preset that uses FS6–FS8. Which footswitch a hold presses, and what FS6–FS10 do, are settings
+  on the pedal the app can't read, so it shows HXtra's defaults.
+- [ ] Assigning blocks and knobs to FS6–FS10.
 - [ ] Preset LED colour.
 - [ ] Drawing serial presets properly.
 - [ ] Command Center with Tap. The app has no Command Center now, so this may deserve its own design.

@@ -422,6 +422,19 @@
     return out;
   };
 
+  // What an HX device's MIDI CCs work in this preset: controller list 8, entry key 1 the CC, key 4 2 for a block's on/off, else a knob that
+  // goes from min to max (read from an owner's 126 presets, 2027-01-01). HXtra's hold footswitches are CC 20 to 24.
+  // -> [{cc, type: 'block'|'param', grid, param, min, max}], in the order of the CCs, then of the blocks
+  Preset.prototype.midiSwitches = function () {
+    var lists = get(this.sec, 4), list = this.helix && lists && lists.a && lists.a[8], out = [];
+    (list && list.a || []).forEach(function (e) {
+      var d = get(e, 1), cc = plain(get(d, 1)), grid = plain(get(d, 5)), block = plain(get(d, 4)) === 2;
+      if (typeof cc !== 'number' || typeof grid !== 'number' || (!block && !get(d, 6))) return;
+      out.push({ cc: cc, type: block ? 'block' : 'param', grid: grid, param: block ? null : ctlParam(d), min: block ? null : plain(get(d, 2)), max: block ? null : plain(get(d, 3)) });
+    });
+    return out.sort(function (a, b) { return a.cc - b.cc || a.grid - b.grid || a.param - b.param; });
+  };
+
   // ---- footswitches (section 3, key 8: nine switches, each a list of assignments; format notes "Footswitches")
   // -> [{fs, order, type: 'block'|'param', grid, param, label, led (0xRRGGBB), on, momentary}]
   Preset.prototype.footswitches = function () {
@@ -1444,6 +1457,6 @@
     this.writeStore(3, 6, [a, b], st && st.layout);   // keeps a hybrid layout the preset already has
   };
 
-  var api = { open: function (blob) { return new Preset(blob); }, NAME_MAX: NAME_MAX, SNAP_CTRL: SNAP_CTRL, FS_LABEL_MAX: FS_LABEL_MAX, SOURCES: Preset.SOURCES };
+  var api = { open: function (blob) { return new Preset(blob); }, NAME_MAX: NAME_MAX, SNAP_CTRL: SNAP_CTRL, PAIR: PAIR, FS_LABEL_MAX: FS_LABEL_MAX, SOURCES: Preset.SOURCES };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PGPreset = api;
 })(this);

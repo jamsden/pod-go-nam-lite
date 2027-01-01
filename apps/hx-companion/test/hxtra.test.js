@@ -81,3 +81,14 @@ test('every added knob and block has its name, and nothing else does', () => {
 test('the count of a block\'s own settings leaves Trails out', () => {
   const p = P.open(F.preset({ blocks: [[1, { model: 141, values: [0, 0, 1, false, -48, 0.1, true], tail: 1 }]] })); assert.equal(p.block(1).own, 6); assert.equal(p.block(1).values.length, 7);
 });
+
+test('the hold footswitches are read from the MIDI CCs, a block and a knob on the same one too', () => {
+  const I = v => ({ t: 'int', v, f: null }), M = e => ({ t: 'map', e: e.map(([k, v]) => [I(k), v]), f: null }), num = v => ({ t: 'f32', v }), A = a => ({ t: 'arr', a, f: null });
+  const knob = (slot, cc, grid, param, lo, hi) => M([[0, I(slot)], [1, M([[0, I(8)], [1, I(cc)], [2, num(lo)], [3, num(hi)], [4, I(0)], [5, I(grid)], [6, M([[28, I(0)], [29, I(param)], [41, false]])], [7, I(0)]])]]);
+  const block = (slot, cc, grid) => M([[0, I(slot)], [1, M([[0, I(8)], [1, I(cc)], [2, null], [3, null], [4, I(2)], [5, I(grid)]])]]);
+  const blob = F.preset({ blocks: BLK, edit: p => { const l = C.get(p.sec, 4); while (l.a.length <= 8) l.a.push(null); l.a[8] = A([block(5, 24, 3), knob(4, 20, 1, 2, 0.25, 0.5), block(3, 20, 2), block(6, 85, 1)]); } });
+  const p = P.open(blob.slice());
+  assert.deepEqual(p.midiSwitches(), [{ cc: 20, type: 'param', grid: 1, param: 2, min: 0.25, max: 0.5 }, { cc: 20, type: 'block', grid: 2, param: null, min: null, max: null },
+    { cc: 24, type: 'block', grid: 3, param: null, min: null, max: null }, { cc: 85, type: 'block', grid: 1, param: null, min: null, max: null }]);
+  eq(p.save(), blob); assert.deepEqual(P.open(F.preset({ blocks: BLK })).midiSwitches(), []);
+});

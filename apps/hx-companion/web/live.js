@@ -364,6 +364,7 @@
   function geqEvent() { if (!geqTold) geqTold = setTimeout(function () { geqTold = null; if (A.geqShown()) readGeq(); }, 100); }
   $('btnGeq').onclick = function () { A.hooks.globalEq(); };
   A.hooks.devName = DEV;
+  A.hooks.hxtra = function () { return !!(L.pg && L.bank); };      // the pedal answers as HXtra does
   A.hooks.lookOnly = function () { return !!(L.pg && L.st && !L.can.knobs); };
   // ---- a capture's input level: nam2ir.js puts 0.5, -0.5, 3 at the start of a NAM capture's IR, and in word 5
   // 10^(-input_level_dbu/20), or 0 when the .nam gave none. The NAM block trims its input by that, so at Input 5.0

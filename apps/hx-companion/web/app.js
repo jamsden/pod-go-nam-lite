@@ -500,11 +500,50 @@
   }
   $('fsExpand').onclick = function () { fsExpand(!$('fsCard').classList.contains('fsbig')); };
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('fsCard').classList.contains('fsbig')) fsExpand(false); });
+  // HXtra's hold footswitches: holding FS1-FS5 presses FS6-FS10 (on an XL, with eight of its own, FS9-FS13). A preset keeps them as MIDI CC
+  // 20 to 24. Which one a hold presses, and what that does, are settings on the pedal: shown as HXtra sets them at first.
+  var HOLD_CC = 20, HOLDS = 5;
+  function holdOn() { return S.preset.midiSwitches().filter(function (x) { return x.cc >= HOLD_CC && x.cc < HOLD_CC + HOLDS; }); }
+  function hasHold() { return isStomp() && (STOMP_FW === 'hxtra' || !!(hooks.hxtra && hooks.hxtra()) || (STOMP_FW === 'auto' && (!!hxtra() || hxtraKnobs() || holdOn().length > 0))); }
+  S.fsHeld = (window.localStorage && localStorage.getItem('fsHeld')) === '1';
+  function setHeld(v) { S.fsHeld = v; try { localStorage.setItem('fsHeld', v ? '1' : '0'); } catch (e) { /* this time only */ } render(); }
+  function renderHolds(box) {
+    var pr = S.preset, n = pr.fsCount(), all = holdOn(), snap = pr.snapshot(S.snap);
+    for (var k = 0; k < HOLDS; k++) {
+      var on = all.filter(function (x) { return x.cc === HOLD_CC + k; }), el = document.createElement('div'), h = document.createElement('div'); el.className = 'sw held' + (on.length ? '' : ' none');
+      h.className = 'swh'; h.textContent = 'FS' + (n + 1 + k); el.appendChild(h);
+      if (n === 5) { var u = document.createElement('div'); u.className = 'hold'; u.textContent = 'Hold FS' + (k + 1); el.appendChild(u); }
+      if (!on.length) { var no = document.createElement('div'); no.className = 'swn'; no.textContent = '—'; el.appendChild(no); }
+      on.forEach(function (x, at) {
+        var blk = pr.block(x.grid), b = document.createElement('button'), t = document.createElement('span'); b.type = 'button'; b.className = 'swb' + (x.grid === S.grid ? ' sel' : '');
+        if (blk.empty) { t.textContent = 'Not a block'; b.disabled = true; b.appendChild(t); el.appendChild(b); return; }
+        var inf = infoB(blk), two = x.param >= P.PAIR ? pr.second(x.grid) : null, p = x.type === 'param' && ((two ? infoD(two) : inf).params || [])[x.param % P.PAIR];
+        if (x.type === 'block') {
+          var led = document.createElement('span'), lit = snap && !snap.missing ? !!snap.blocks[x.grid] : blk.enabled; led.className = 'led';
+          led.style.background = hex(ledFor(Object.assign({}, blk, { enabled: lit }))); b.appendChild(led);
+          t.textContent = inf.name; b.title = inf.name + ': on and off. It is ' + (lit ? 'on' : 'off') + ' in this snapshot.';
+        } else {
+          t.textContent = (p && p.name || 'Setting ' + (x.param % P.PAIR + 1));
+          b.title = inf.name + ', ' + t.textContent + (p ? ': between ' + fmtAny(p, x.min) + ' and ' + fmtAny(p, x.max) : '');
+        }
+        b.appendChild(t); b.onclick = function () { S.grid = x.grid; render(); };
+        if (x.type === 'param' && !(at && on[at - 1].type === 'param' && on[at - 1].grid === x.grid)) { var of = document.createElement('div'); of.className = 'under'; of.textContent = inf.name; el.appendChild(of); }   // whose knobs these are
+        el.appendChild(b);
+      });
+      box.appendChild(el);
+    }
+  }
   function renderSwitches() {
     var pr = S.preset, box = $('switches'), all = pr.footswitches(), hyb = S.fsView === 'hybrid' && !isHx();
     box.classList.toggle('hx', isHx());
     $('fsViewStomp').parentNode.style.display = isHx() ? 'none' : '';
     $('fsViewStomp').classList.toggle('on', !hyb); $('fsViewHybrid').classList.toggle('on', hyb);
+    var can = hasHold(), held = can && S.fsHeld, n = can ? pr.fsCount() : 0; $('fsHoldView').hidden = !can;
+    if (can) {
+      $('fsPress').textContent = 'FS1–' + n; $('fsHold').textContent = 'Hold: FS' + (n + 1) + '–' + (n + HOLDS);
+      $('fsPress').title = 'What a press of each footswitch does'; $('fsHold').title = 'What holding a footswitch does, with HXtra on the pedal';
+      [['fsPress', false], ['fsHold', true]].forEach(function (x) { var b = $(x[0]); b.classList.toggle('on', held === x[1]); b.setAttribute('aria-pressed', String(held === x[1])); b.onclick = function () { setHeld(x[1]); }; });
+    }
     $('fsViewStomp').onclick = function () { setFsView('stomp'); };
     $('fsViewHybrid').onclick = function () { setFsView('hybrid'); };
     $('fsHint').textContent = hyb
@@ -513,8 +552,11 @@
       : isStomp() ? 'Stomp mode: the ' + hxName() + '\'s switches, in number order.'
       : isHx() ? 'Stomp mode, laid out as on the Helix Floor. FS1 and FS7 work as stomps when the Helix is set to 10 stomp switches; FS6 and FS12 are MODE and TAP. Assign blocks from the block card.'
       : 'Stomp mode, laid out as on the POD Go. Click a block to edit it; assign blocks from the block card.';
+    if (held) $('fsHint').textContent = n === 5 ? 'What holding a footswitch does, as HXtra sets it up. You can change that on the pedal. Holding FS1–FS3 works in Stomp mode only.'
+      : 'HXtra\'s hold footswitches. Which footswitch you hold for each is set on the pedal.';
     if (hyb) $('fsHint').appendChild(fwLink());
     box.innerHTML = '';
+    if (held) { renderHolds(box); return; }
     var h0 = false;
     (isHx() ? fsSlots() : fsSlots().concat([6, 7])).forEach(function (i) {
       var on = all.filter(function (x) { return x.fs === i; });
