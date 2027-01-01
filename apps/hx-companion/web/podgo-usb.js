@@ -357,14 +357,21 @@
   };
   // Look-only units (DEVICES lookOnly: the HX Stomp and Stomp XL, 2026-12-22): every message to the unit leaves through
   // writeMsg, so this is the one place that decides. Only these get out: which preset is playing, read the edit buffer,
-  // load a preset and switch snapshot (as a footswitch does), and the preset names. Anything else never reaches USB.
-  var LOOK = { 6: [0x17, 0x16, 0x14, 0x58], 2: [0x01], 4: [] };
+  // load a preset and switch snapshot (as a footswitch does), the preset names and a stored preset. Anything else never reaches USB.
+  // HXtra's 0x65 reads and selects, but also renames and recolours snapshots: it is let out only with no parameters or with exactly a snapshot, 0-5.
+  var LOOK = { 6: [0x17, 0x16, 0x14, 0x58, 0x65], 2: [0x01, 0x04], 4: [] };
+  function lookOk(svc, cmd, params) {
+    if ((LOOK[svc] || []).indexOf(cmd) < 0) return false;
+    if (svc !== 6 || cmd !== 0x65 || params === null || params === undefined) return true;
+    var n = params instanceof Map && params.size === 1 ? params.get(0x5c) : null;
+    return Number.isInteger(n) && n >= 0 && n <= 5;
+  }
   Channel.prototype.writeMsg = async function (data, ms) {
     if (this.lookOnly) {
       var hello = data.length === 9 && data[0] === 1 && data[2] === this.svc && data[8] === this.svc;   // opening the service
-      var cmd = null;
-      if (!hello) { try { cmd = MP.decode(data.slice(8)).get(K.CMD); } catch (e) { /* not a request: refused */ } }
-      if (!hello && (LOOK[this.svc] || []).indexOf(cmd) < 0) {
+      var req = null;
+      if (!hello) { try { req = MP.decode(data.slice(8)); } catch (e) { /* not a request: refused */ } }
+      if (!hello && !(req instanceof Map && lookOk(this.svc, req.get(K.CMD), req.get(K.PARAMS)))) {
         var no = fail("this version only looks at the " + (this.unit || "device") + ": nothing was sent"); no.keep = true; throw no;
       }
     }
@@ -544,6 +551,21 @@
     this.stirred = Date.now();
     try { await this.ed.request(0x58, new Map([[0x5c, index]]), 3000); }
     catch (e) { if (e.code === "usb" && /refused/.test(e.message)) { e.message = "The device didn't switch to snapshot " + (index + 1) + " (" + e.message + ")."; e.keep = true; } throw e; }
+  };
+  // HXtra's own command (HX Stomp, builds with six snapshots that have it): -> {made: the preset has snapshots 4-6, live: 1 while one of
+  // them plays, current: 0-5}, or null from any other firmware, which refuses it. index: select that one first, which makes 4-6 if
+  // there are none, so ask only for one that is there. The pedal's usual answers count 0-2 within the three that are live.
+  PodGo.prototype.snapBanks = async function (index) {
+    var r;
+    if (index !== undefined) { await this.calm(CALM_SHORT); this.stirred = Date.now(); }
+    try { r = await this.ed.request(0x65, index === undefined ? null : new Map([[0x5c, index]]), 3000); }
+    catch (e) {
+      if (!/refused/.test(e.message)) throw e;
+      if (index === undefined) return null;
+      e.message = "The device didn't switch to snapshot " + (index + 1) + " (" + e.message + ")."; e.keep = true; throw e;
+    }
+    var ok = r instanceof Map && typeof r.get(0) === "boolean" && (r.get(1) === 0 || r.get(1) === 1) && Number.isInteger(r.get(2)) && r.get(2) >= 0 && r.get(2) <= 5;
+    return ok ? { made: r.get(0), live: r.get(1), current: r.get(2) } : null;
   };
   PodGo.prototype.readPreset = async function (withSnap56) {
     var r = await this.ed.request(CMD.GET_EDITBUF, withSnap56 ? new Map([[0x7a, 1]]) : null, 8000);
@@ -946,5 +968,5 @@
   var OTHERS = [0x4246, 0x4253, 0x424A, 0x4249].map(function (id) { return { vendorId: 0x0E41, productId: id }; });
   root.PODGOUSB = { connect: connect, DEVICES: DEVICES, OTHERS: OTHERS, MP: MP, snapshots56: snapshots56, asLoaded: asLoaded, snapshotList: snapshotList, setSnapshot: setSnapshot,
                     COLOURS: COLOURS, NAME_MAX: NAME_MAX, text: text, CMD: CMD, K: K, APP: APP, irUploadParams: irUploadParams,
-                    PodGo: PodGo, Channel: Channel, Link: Link, LOOK: LOOK };   // for the tests
+                    PodGo: PodGo, Channel: Channel, Link: Link, LOOK: LOOK, lookOk: lookOk };   // for the tests
 })(typeof self !== "undefined" ? self : this);

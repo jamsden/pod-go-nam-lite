@@ -24,6 +24,16 @@
     recs.forEach(function (r, i) { b.set(r, HEAD + i * REC.size); });
     return b;
   }
+  // The preset as it plays, which never comes with snapshots 4-6, and the same preset as stored: -> the first with the second's 4-6, or null
+  // when they can't be put together. Their values go by the order of the preset's controllers (section 4), so that must be the same in both.
+  function withBank(live, stored, C) {
+    var a = C.split(live), b = C.split(stored), same = function (x, y) { x = C.encode(x); y = C.encode(y); return x.length === y.length && x.every(function (v, i) { return v === y[i]; }); };
+    var n = C.get(b.sections, KEY_SNAPS);
+    if (!n || n.t !== 'bin' || !parseBank(n.v) || C.get(a.sections, KEY_SNAPS) || !same(C.get(a.sections, 4), C.get(b.sections, 4))) return null;
+    var v = n.v.slice(); v[5] = 0;                     // 1-3 are live in the first
+    a.sections.e.push([{ t: 'int', v: KEY_SNAPS, f: null }, { t: 'bin', v: v, f: n.f }]);
+    return C.build(a);
+  }
   // the preset's LED colour: its name, or null
   function parseColour(b) { return b instanceof Uint8Array && b.length === 5 && is(b, 'HXPC') && COLOURS[b[4] - 1] || null; }
 
@@ -63,6 +73,6 @@
   function block(model, n) { var b = BLOCKS[model]; return b && b.params.length === n ? b : null; }
 
   var api = { KEY_SNAPS: KEY_SNAPS, KEY_COLOUR: KEY_COLOUR, REC: REC, SNAPS: SNAPS, COLOURS: COLOURS, BLOCKS: BLOCKS,
-              parseBank: parseBank, buildBank: buildBank, parseColour: parseColour, knobs: knobs, block: block };
+              parseBank: parseBank, withBank: withBank, buildBank: buildBank, parseColour: parseColour, knobs: knobs, block: block };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PGHxtra = api;
 })(typeof self !== 'undefined' ? self : this);

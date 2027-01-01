@@ -42,7 +42,45 @@
   var NO_PASTE = 'Paste isn\'t available for that slot';
   function roNote() { A.status('The ' + DEV() + ' is read-only in HX-Companion for now: changes stay here and nothing is sent to it.', true); }
   // the six-snapshot marker: the POD Go always, an HX Effects whose build tag says it has six (L.fx6)
-  function rd() { return L.pg.readPreset(!L.hx || !!L.fx6); }
+  function rd() { return L.st && L.bank ? rdBanks() : L.pg.readPreset(!L.hx || !!L.fx6); }
+  // An HX Stomp with HXtra's six snapshots. What it plays is read without 4-6, and reading it while one of those plays makes it go to 1-3
+  // and back, which can be heard. So 4-6 come from the stored preset, as last saved, and while they play all of it does.
+  // L.bank: what the pedal last said of its snapshots (null: no such firmware). L.bankFrom: where the preset shown came from.
+  async function rdBanks() {
+    var pg = L.pg, b = await pg.snapBanks();
+    if (!b) throw Object.assign(new Error('The ' + DEV() + ' didn\'t say which snapshot is playing.'), { keep: true });
+    L.bank = b;
+    if (!b.made) { L.bankFrom = 'live'; return pg.readPreset(false); }
+    var c = await pg.current(), kept = await pg.readStored(c.setlist, c.preset), node = kept && C.get(C.split(kept).sections, 0x64);
+    if (b.live) {
+      if (!kept) throw Object.assign(new Error('Snapshots 4-6 are playing and this preset was never saved. Save it on the ' + DEV() + ' to see it here.'), { keep: true });
+      L.bankFrom = node ? 'stored' : 'unsaved'; return kept;
+    }
+    var now = await pg.readPreset(false), all = node ? window.PGHxtra.withBank(now, kept, C) : null;
+    L.bankFrom = all ? 'both' : node ? 'stored' : 'unsaved';
+    return all || (node ? kept : now);
+  }
+  function bankNote() {
+    return !(L.st && L.bank) || L.bankFrom === 'live' ? '' : L.bankFrom === 'unsaved' ? ' Snapshots 4-6 aren\'t saved in it yet: save the preset on the ' + DEV() + ' to see them here.'
+      : L.bankFrom === 'both' ? ' Snapshots 4-6 are shown as last saved.' : ' Shown as last saved: changes not saved on the ' + DEV() + ' aren\'t here.';
+  }
+  // Going between 1-3 and 4-6, and saving, aren't always announced, and what is announced counts 0-2: so it is asked, every second and a half.
+  var bankTimer = null;
+  function bankSoon(ms) { clearTimeout(bankTimer); if (L.pg && L.st && L.bank) bankTimer = setTimeout(bankLook, ms); }
+  function bankLook() {
+    var pg = L.pg, u = A.S.unit; if (!pg || !L.bank) return;
+    if (!u || L.busy || L.selecting || L.snapping || L.loading || L.rescuing || L.connecting) { bankSoon(500); return; }
+    q(async function () { return [await pg.snapBanks(), await pg.current()]; }).then(function (r) {
+      var b = r[0], c = r[1], was = L.bankSeen, S = A.S;
+      if (L.pg !== pg || !b || S.unit !== u || L.selecting || L.snapping) return;
+      if (c.preset !== u.slot || c.setlist !== u.setlist) return;       // another preset: its own message sees to that
+      L.bank = b; L.bankSeen = { made: b.made, live: b.live, edited: c.edited };
+      if (b.current !== L.liveSnap) { L.liveSnap = b.current; if (S.preset && S.preset.snapshots()[b.current]) { S.snap = b.current; A.render(); } unitSnap = true; }
+      // just saved there: not read for a moment (a slot read right after a save came back damaged on a POD Go)
+      var saved = was && was.edited && !c.edited;
+      if (unitSnap || saved || (was && (was.made !== b.made || was.live !== b.live))) { clearTimeout(unitTimer); unitTimer = setTimeout(refreshFromUnit, saved ? 1500 : 150); }
+    }).catch(lost).finally(function () { if (L.pg === pg) bankSoon(1500); });
+  }
   // The whole preset to the unit's edit buffer, and proof that it got there: now and then a POD Go ends up with an empty one instead
   // (2026-12-28). Then once more, and if it is empty again an error, so an empty preset is never saved over a good one. -> what the unit holds
   // A preset over the DSP limit comes back empty every time (POD Go, same day): before, what was in the edit buffer, then goes back, and the
@@ -111,6 +149,8 @@
       SETLISTS = L.fx ? FX_LISTS : L.hx ? HX_LISTS : PODGO_LISTS; L.tab = L.hx ? 0 : 1; L.lists = {}; L.full = {};
       document.body.classList.add('live'); $('btnGeq').hidden = !L.pg.hasGlobalEq || !L.pg.hasGlobalEq(); $('btnGeq').title = 'The ' + DEV() + '\'s own EQ: it changes the sound of every preset'; L.meter = false; $('btnVu').hidden = true; document.body.classList.toggle('hxunit', L.hx);
       L.pg.onNotify(onNote);
+      L.bank = L.bankSeen = L.bankFrom = null;
+      if (L.st) L.bank = await q(function () { return L.pg.snapBanks(); });      // before the first read of what it plays
       if (L.hx) {                                      // the Helix's firmware, from what it is playing
         L.fw = null; L.fx6 = false;
         var held = P.open(await q(rd)), fwv = held.firmware(); L.fx6 = L.fx && !!(held.fxMods() & 32); L.fxVu = L.fx && !!(held.fxMods() & 64); L.hxVersion = (fwv >> 8) + '.' + (fwv & 0xff).toString(16);
@@ -135,7 +175,7 @@
       $('btnSaveUnit').hidden = !!L.ro && !L.save;
       if (bad) { A.status(bad.message, true); return; }
       if (L.ro && (L.knobs || L.blocks)) { A.status('Connected: ' + DEV() + ' firmware ' + L.hxVersion + '. ' + (L.knobs && L.blocks ? 'Changes' : L.blocks ? 'Block changes' : 'Knob changes') + ' here play on the ' + DEV() + ' straight away; ' + (L.save ? 'nothing is stored on it until you use Save to device.' : 'Save to device is off.')); return; }
-      if (L.st) { A.status('Connected: ' + DEV() + ' firmware ' + L.hxVersion + ', look-only: nothing is written to it. Picking a preset or snapshot here selects it on the ' + DEV() + '. When you\'re done: Presets tab, Copy test report.'); return; }
+      if (L.st) { A.status('Connected: ' + DEV() + ' firmware ' + L.hxVersion + ', look-only: nothing is written to it. Picking a preset or snapshot here selects it on the ' + DEV() + '.' + bankNote() + ' When you\'re done: Presets tab, Copy test report.'); return; }
       if (L.ro) { A.status('Connected: ' + DEV() + ' firmware ' + L.hxVersion + ', read-only: picking a preset or snapshot here selects it on the unit, but no changes are sent to it.'); return; }
       if (L.hx) { A.status('Connected: Helix firmware ' + L.hxVersion + '. Changes here play on the Helix straight away; nothing is stored on it until you use Save to device.'); return; }
       var mods = fwMods();
@@ -362,6 +402,7 @@
   // it still says 4. The edit buffer it sends does say 5 or 6 (seen on the owner's unit 2026-12-21), so when the
   // reply says 4 and the preset has six, the edit buffer decides.
   function playing(reported, pr) {
+    if (L.st && L.bank) return L.bank.current;        // its usual answer counts 0-2 in 4-6 too
     if (reported !== 3 || !pr || !pr.hasSix || !pr.hasSix()) return reported;
     var c = pr.current();
     return c === 4 || c === 5 ? c : reported;
@@ -647,6 +688,7 @@
     line('Preset list', function () { return l.length + ' presets, list ' + L.tab + ', on ' + slotName(A.S.unit.slot); });
     line('Preset layout', function () { return (pr.lay ? pr.lay.device : 'not known') + ', grid ' + C2.get(C2.get(pr.sec, 0), 22).a.length + ', second DSP ' + (C2.get(pr.sec, 1) ? 'yes' : 'no'); });
     line('Snapshots', function () { return pr.snapCount() + ', playing ' + (typeof L.liveSnap === 'number' ? L.liveSnap + 1 : '?'); });
+    line('HXtra snapshots', function () { return L.bank ? (L.bank.made ? '4-6 made' : 'no 4-6') + ', ' + (L.bank.live ? '4-6' : '1-3') + ' live, shown from ' + L.bankFrom : 'not answered'; });
     line('Switches', function () { return pr.fsCount(); });
     line('Blocks', function () { return pr.blocks().filter(function (b) { return !b.empty; }).map(function (b) { var i = A.info(b.model, b.values.length); return b.grid + '=' + b.model + (i.group ? '' : ' (name not known)'); }).join(', ') || 'none'; });
     line('Saves back the same', function () { var b = pr.save(); return A.S.dirty ? 'edited here' : L.lastBuffer && b.length === L.lastBuffer.length && b.every(function (x, i) { return x === L.lastBuffer[i]; }) ? 'yes' : 'no'; });
@@ -1427,7 +1469,8 @@
     L.tab = cur.setlist in L.lists ? cur.setlist : L.tab;
     $('fileName').textContent = slotLabel(cur.setlist, cur.preset) + ' on the ' + DEV() + '';
     showLive(); renderLists(); dspSoon();
-    A.status('Read ' + cur.name + ' from ' + slotLabel(cur.setlist, cur.preset) + (cur.edited ? ' (with the unit\'s unsaved edits)' : '') + '.');
+    A.status('Read ' + cur.name + ' from ' + slotLabel(cur.setlist, cur.preset) + (cur.edited && !(L.st && L.bank && L.bankFrom === 'stored') ? ' (with the unit\'s unsaved edits)' : '') + '.' + bankNote());
+    bankSoon(1500);
   }
   // The POD Go's or HX Effects' own DSP figure for what it is playing (key 0x53 of the same read-only 0x17), asked for whenever the
   // chain here has just been read from it or sent to it. No answer: the app's own sum stays.
@@ -1491,19 +1534,19 @@
     if (!L.pg || !S.unit || !S.preset || mismatch()) return;
     var sn = S.preset.snapshots()[v];
     if (!sn || sn.missing) return;                    // snapshots 5 and 6 not in this preset yet: edit here only
-    if (v >= 4 && !A.hooks.canPlay56()) return;     // the unit can't play 5 and 6 without the six-snapshot firmware
+    if (S.preset.bank ? v >= 3 && !(L.bank && L.bank.made) : v >= 4 && !A.hooks.canPlay56()) return;     // the unit can't play 5 and 6 without the six-snapshot firmware
     if (v === liveSnap() && !L.snapping) return;
     L.snapping++;
     var r0 = A.hist.rev(), u0 = S.unit;
     (async function () {                               // send what's waiting first (knobs, a block change)
       for (var i = 0; i < 40 && (L.pending.size || L.flushing || editTimer); i++) await sleep(50);
       if (A.S.unit !== u0) return null;                // another preset meanwhile
-      return q(async function () { await L.pg.selectSnapshot(v); L.liveSnap = v; return rd(); });
+      return q(async function () { if (L.st && L.bank) { L.bank = await L.pg.snapBanks(v) || L.bank; } else await L.pg.selectSnapshot(v); L.liveSnap = v; return rd(); });
     })().then(function (blob) {
       if (!blob || A.S.unit !== u0 || A.S.snap !== v) return;        // picked another one meanwhile: that one's read wins
         if (A.hist.rev() !== r0) { unitTimer = unitTimer || setTimeout(refreshFromUnit, 600); return; }   // changed here meanwhile: keep that, look again after it is sent
       reload(blob, { grid: S.grid, snap: v, unit: S.unit, name: S.name }, 'snap');
-      A.status('Snapshot ' + (v + 1) + ' on the ' + DEV() + '.');
+      A.status('Snapshot ' + (v + 1) + ' on the ' + DEV() + '.' + bankNote());
     }).catch(lost).finally(function () { setTimeout(function () { L.snapping--; }, 400); });
   };
 
@@ -1686,6 +1729,7 @@
     }
     if (ev === 42 && body instanceof Map && typeof body.get(0x5c) === 'number') {   // a snapshot switched on the unit
       var to = body.get(0x5c), S = A.S;
+      if (L.st && L.bank) { bankSoon(100); return; }   // 0-2 whichever three play: ask which
       if (L.snapping) return;                          // our own switch coming back (it may say 4 for 5 and 6)
       L.liveSnap = to;
       if (S.preset && to !== S.snap && S.preset.snapshots()[to]) { S.snap = to; A.render(); }
@@ -1733,17 +1777,17 @@
     if (!L.pg || L.selecting || L.flushing || L.pending.size || editTimer || typing) { if (L.pg) unitTimer = setTimeout(refreshFromUnit, 400); return; }
     unitLast = performance.now(); A.hist.flush();
     var r0 = A.hist.rev();
-    var S = A.S, followSnap = unitSnap || S.snap === liveSnap();
+    var S = A.S, followSnap = unitSnap || S.snap === liveSnap() || !!(L.bank && !S.preset.snapshots()[liveSnap()]);   // (4-6 playing, not shown until now)
     unitSnap = false;
     q(function () { return rd(); }).then(function (blob) {
       if (L.selecting || !A.S.unit) return;
       if (A.hist.rev() !== r0) { unitChanged(0); return; }     // something changed here during the read: look again
-      if (L.lastBuffer && sameBytes(blob, L.lastBuffer)) return;
+      if (L.lastBuffer && sameBytes(blob, L.lastBuffer)) { if (L.st && L.bank && followSnap) A.status('Snapshot ' + (liveSnap() + 1) + ' on the ' + DEV() + '.' + bankNote()); return; }
       var got = openUnit(blob);
       if (typeof L.liveSnap === 'number') L.liveSnap = playing(L.liveSnap, got);   // a switch to 5 or 6 on the unit reports 4
       var keep = { grid: S.grid, snap: followSnap ? liveSnap() : S.snap, unit: S.unit, name: S.name };
       reload(blob, keep, 'unit');
-      A.status('Updated from the ' + DEV() + '.');
+      A.status('Updated from the ' + DEV() + '.' + bankNote());
     }).catch(lost);
   }
   function sameBytes(a, b) {

@@ -28,7 +28,7 @@ function presetFile(file) {
 }
 
 test('every demo pedal has a sample here', () => {
-  assert.deepEqual(D.KINDS.map(k => k.id).sort(), Object.keys(DEVICE).sort());
+  assert.deepEqual(D.KINDS.filter(k => !k.like).map(k => k.id).sort(), Object.keys(DEVICE).sort());
 });
 for (const id of Object.keys(DEVICE)) {
   test(`${id}: the empty preset is recognised and saves unchanged`, () => {

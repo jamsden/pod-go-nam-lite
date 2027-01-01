@@ -593,7 +593,9 @@
       el.className = 'snap' + (s.missing ? ' missing' : ''); el.dataset.snap = v; el.disabled = !!s.missing;
       el.setAttribute('role', 'tab'); el.setAttribute('aria-selected', String(v === S.snap)); el.tabIndex = v === S.snap ? 0 : -1;
       el.style.setProperty('--snapc', (COLOURS[s.colour || 0] || COLOURS[0])[1]);
-      el.textContent = 'S' + (v + 1); el.setAttribute('aria-label', 'Snapshot ' + (v + 1) + (nm ? ', ' + nm : '') + (v === cur ? (pr.helix ? ', the preset opens on it' : ', playing on the device') : ''));
+      el.textContent = 'S' + (v + 1);
+      if (isStomp() && nm && !/^snapshot \d+$/i.test(nm)) { var lb = document.createElement('span'); lb.className = 'snaplabel'; lb.textContent = nm; el.textContent = (v + 1) + ' '; el.appendChild(lb); }   // its name, as on the pedal
+      el.setAttribute('aria-label', 'Snapshot ' + (v + 1) + (nm ? ', ' + nm : '') + (v === cur ? (pr.helix ? ', the preset opens on it' : ', playing on the device') : ''));
       el.title = s.missing ? 'Not in this preset' : nm + (v === cur ? (pr.helix ? ' · the preset opens on this one' : ' · playing on the device') : '') + '\nClick to switch, right-click to rename or pick a colour';
       if (!s.missing && v === cur) { var dot = document.createElement('i'); dot.className = 'playing'; el.appendChild(dot); }
       el.onclick = function () { if (S.snap !== v) pickSnap(v); };

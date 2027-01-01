@@ -10,6 +10,7 @@
     { id: 'hxfx', product: 0x4245, name: 'HX Effects', note: 'Our firmware: NAM, amps, cabs, six snapshots, VU meters', lists: 1, amp: true },
     { id: 'helix', product: 0x4248, name: 'Helix Floor', note: 'Line 6 firmware 3.80, eight snapshots', lists: 8, amp: true },
     { id: 'stomp', product: 0x4246, name: 'HX Stomp', note: 'Look-only, as in the app today', lists: 1, amp: true },
+    { id: 'hxtra', product: 0x4246, name: 'HX Stomp with HXtra', note: 'Look-only, six snapshots', lists: 1, amp: true, like: 'stomp' },
     { id: 'xl', product: 0x4253, name: 'HX Stomp XL', note: 'Look-only, as in the app today', lists: 1, amp: true }];
   var BLANK = {
     podgo: 'qWw2LWhlbGl4ANoAMD0AAABgAAAAQQEAAEMBAAB1AQAApgEAAGADAACKAwAAPgAAAJADAAAeDAAAHgwAAIkHgySkUDM0ACPOAlAAACWydjIuMDEtMTktZzZlOThmZjMAAIIVABacghMAFIIFAweDAgMDAwSTwsrCQAAAyj8AAACCEwYUhRiDF8IZzOAa/wkBCsMLgwICAwIEkso/gAAAwgyDAgADAASQghMGFIUYgxfCGRsa/wkRCsMLgwILAwsEm8o/AAAAyj8AAADKPwAAAMo/AAAAyj+AAADKPwAAAMo89cKPyj71wo/KPwAAAMo/AAAAyj8AAAAMgwIAAwAEkIITCBTAghMIFMCCEwgUwIITCBTAghMIFMCCEwgUwIITCBTAghMIFMCCEwEUggYBB4MCAgMCBJLKPwAAAMoAAAAAAcADggcCCJnAwMDAwMDAwJGHCgALhQABBadWb2x1bWUABs3/gAfDCAEMwg6hAA3CEAAPwgScwMCRggAAAYgAAgEEAsoAAAAAA8o/gAAABAAFAQaDHAAdACnCBwDAwMDAwMDAwMACggDcABjRAADRAADRAADRAADRAADRAADRAADRAADRAADRAADRAADRAADRAADRAADRAADRAADRAADRAADRAADRAADRAADRAADRAADRAAAB3AAYl8wAzADMAMwAzADMAMwAl8wAzADMAMwAzADMAMwAl8wAzADMAMwAzADMAMwAl8wAzADMAMwAzADMAMwAl8wAzADMAMwAzADMAMwAl8wAzADMAMwAzADMAMwAl8wAzADMAMwAzADMAMwAl8wAzADMAMwAzADMAMwAl8wAzADMAMwAzADMAMwAl8wAzADMAMwAzADMAMwAl8wAzADMAMwAzADMAMwAl8wAzADMAMwAzADMAMwAl8wAzADMAMwAzADMAMwAl8wAzADMAMwAzADMAMwAl8wAzADMAMwAzADMAMwAl8wAzADMAMwAzADMAMwAl8wAzADMAMwAzADMAMwAl8wAzADMAMwAzADMAMwAl8wAzADMAMwAzADMAMwAl8wAzADMAMwAzADMAMwAl8wAzADMAMwAzADMAMwAl8wAzADMAMwAzADMAMwAl8wAzADMAMwAzADMAMwAl8wAzADMAMwAzADMAMwABY4QykLwAAAtAC7KvczMzS/KvczMzTAAMcMyADMANAA1ADYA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',
@@ -47,7 +48,7 @@
       var defs = r[1].map(function (x) { return [x[0], find(x[0], x[1])]; }); if (defs.some(function (d) { return !d[1]; })) defs = defs.filter(function (d) { return d[1]; });
       if (!defs.length || (r[1][0][0] === 'nam' && defs[0][0] !== 'nam')) return;
       try {
-        var pr = P.open(bytes(BLANK[kind.id])), own = pr.blocks().filter(function (b) { return !b.empty && b.model === 27; })[0];   // the POD Go's empty preset is our template, with a NAM block
+        var pr = P.open(bytes(BLANK[kind.like || kind.id])), own = pr.blocks().filter(function (b) { return !b.empty && b.model === 27; })[0];   // the POD Go's empty preset is our template, with a NAM block
         if (own && !pr.helix) pr.clearBlock(own.grid);
         var free = pr.blocks().filter(function (b) { return b.empty && pr.isSlot(b.grid) && (!pr.helix || b.grid < pr.lay.split); }).map(function (b) { return b.grid; }), at = [];
         defs.forEach(function (d, i) { var g = free[i + (free.length > 6 ? 1 : 0)]; if (g === undefined) return; pr.setBlock(g, d[1]); at.push([g, d[0], d[1].name]); });
@@ -68,13 +69,26 @@
   // -> a PodGo whose two request channels end here. o: {P: PGPreset, U: PODGOUSB, models(blob): the app's list of models for that pedal, group(model)}
   function open(id, o) {
     var kind = KINDS.find(function (k) { return k.id === id; }), P = o.P, U = o.U, dev = U.DEVICES.find(function (d) { return d.productId === kind.product; });
-    var blank = bytes(BLANK[id]), lists = [], irs = {}, hx = dev.family === 'helix', six = id === 'podgo' || id === 'hxfx';
+    var blank = bytes(BLANK[kind.like || id]), lists = [], irs = {}, hx = dev.family === 'helix', six = id === 'podgo' || id === 'hxfx';
     if (six) IRS.forEach(function (n, i) { var b = tone(i); irs[i] = { name: n, blob: b, md5: hash(b), sum: sumOf(b) }; });
     var made = build(kind, o.models(blank.slice()) || [], P, irs);
     for (var l = 0; l < kind.lists; l++) { lists[l] = []; for (var s = 0; s < 128; s++) { var m = made[s]; lists[l].push(m && (l < 2) ? { name: m.name, blob: m.blob.slice() } : { name: FREE, blob: null }); } }
     var at = { list: id === 'podgo' ? 1 : 0, slot: 0 }, pr = null, edited = false, follow = 0, seen = 0, geq = { on: false, vals: [110, 0.707, 0, 2000, 0.707, 0, 8000, 0.707, 0, 19.9, 20100, 0, 3] };
     var load = function () { var x = lists[at.list][at.slot]; pr = P.open((x.blob || blank).slice()); edited = false; };
     load();
+    // HXtra: every preset but the first two is as the pedal saves it with snapshots 4-6, which start as copies of 1-3
+    var C = root.PGCodec, X = root.PGHxtra, hxtra = id === 'hxtra', bank = hxtra ? { made: false, live: 0 } : null;
+    var node = function (b) { return C.get(C.split(b).sections, X.KEY_SNAPS); };
+    var bare = function (b) { var s = C.split(b); s.sections.e = s.sections.e.filter(function (kv) { return kv[0].v !== X.KEY_SNAPS; }); return C.build(s); };
+    var grow = function (b) {
+      var p = P.open(b.slice()), v = new Uint8Array(8 + X.SNAPS * X.REC.size), s = C.split(b); v.set([0x48, 0x58, 0x36, 0x42, 1]);
+      C.get(p.snapSec(), 10).a.slice(0, X.SNAPS).forEach(function (m, i) { var r = p.toRaw(m, X.REC); r[X.REC.named] = 1; r.fill(0, X.REC.name); txt('BANK B ' + (i + 4)).forEach(function (c, k) { r[X.REC.name + k] = c; }); v.set(r, 8 + i * X.REC.size); });
+      s.sections.e.push([{ t: 'int', v: X.KEY_SNAPS, f: null }, { t: 'bin', v: v, f: 0xc5 }]); return C.build(s);
+    };
+    if (hxtra) { lists[0].forEach(function (x, i) { if (x.blob && i > 1) x.blob = grow(x.blob); });
+      load = function () { var x = lists[at.list][at.slot]; pr = P.open((x.blob || blank).slice()); edited = false; bank.made = !!pr.bank; bank.live = pr.current() > 2 ? 1 : 0; }; load(); }
+    var state = function () { return new Map([[0, bank.made], [1, bank.live], [2, pr.current()], [3, pr.snapshots().map(function (s) { return txt(s.name || ''); })], [4, [0, 0, 0, 0, 0, 0]]]); };
+    var press = function (v) { if (v > 2 && !bank.made) { pr = P.open(grow(pr.save())); bank.made = true; edited = true; } pr.play(v); bank.live = v > 2 ? 1 : 0; };
     var pg = new U.PodGo({ streams: [], write: function () { return Promise.reject(new Error('demo')); }, close: function () { return Promise.resolve(); } });
     pg.device = dev; pg.demo = kind; pg.waiters = []; pg.listeners = [];
     var tell = function (ev, body) {                  // a message from the pedal
@@ -101,13 +115,14 @@
       return base.concat(hx ? [-300, -300, -300, -300] : [], [n, gr[0], gr[1], gr[2], follow]);
     };
     var editor = {
-      0x17: function () { return new Map([[0x6b, at.list], [0x6c, at.slot], [0x6d, txt(lists[at.list][at.slot].name)], [0x75, edited], [0x5c, hx ? pr.current() : Math.min(3, pr.current())]]); },
+      0x17: function () { return new Map([[0x6b, at.list], [0x6c, at.slot], [0x6d, txt(lists[at.list][at.slot].name)], [0x75, edited], [0x5c, hxtra ? pr.current() % 3 : hx ? pr.current() : Math.min(3, pr.current())]]); },
       0x14: function (p) { var a = slotOk(p, 0x14); at = { list: a[0], slot: a[1] }; load(); tell(4, null); return null; },
-      0x16: function () { return pr.save(); },
+      0x16: function () { if (hxtra && bank.live) pg.blips = (pg.blips || 0) + 1; return hxtra ? bare(pr.save()) : pr.save(); },
+      0x65: function (p) { if (!hxtra) refuse(0x65, 'status 255'); if (p.size) press(p.get(0x5c)); return state(); },
       0x15: function (p) { pr = P.open(p.get(0x6e).slice()); edited = true; tell(20, null); return null; },
       0x46: function (p) { var a = slotOk(p, 0x46); lists[a[0]][a[1]] = { name: U.text(p.get(0x6d)).slice(0, 16), blob: pr.save() }; at = { list: a[0], slot: a[1] }; edited = false; tell(20, null); return null; },
       0x1e: function (p) { set(p); return null; },
-      0x58: function (p) { var v = p.get(0x5c); if (!pr.snapshots()[v] || pr.snapshots()[v].missing) refuse(0x58, 'no such snapshot'); pr.play(v); tell(42, new Map([[0x5c, v]])); return null; },
+      0x58: function (p) { var v = p.get(0x5c) + (hxtra && bank.live ? 3 : 0); if (!pr.snapshots()[v] || pr.snapshots()[v].missing) refuse(0x58, 'no such snapshot'); pr.play(v); tell(42, new Map([[0x5c, v]])); return null; },
       0x4c: function () { return new Map([[0x3f, geq.on], [0x37, geq.vals.slice()]]); },
       0x19: function (p) { var i = p.get(0x76), v = num(p.get(0x77)); if (i === 203) geq.on = v; else if (geq.vals[i - 190] !== undefined) geq.vals[i - 190] = v; else refuse(0x19, 'no such setting'); return null; },
       0x13: function () { if (!six) refuse(0x13, 'status 2'); return level(); },
@@ -128,13 +143,17 @@
     // about how long the pedals take, so that waiting looks as it does with one
     var TIME = { 0x14: 90, 0x15: 120, 0x46: 350, 0x58: 40, 9: 500, 10: 200, 15: 200 };
     var channel = function (svc, does) { return { request: async function (cmd, p) {
-      if (dev.lookOnly && U.LOOK[svc].indexOf(cmd) < 0) { var e = new Error('this version only looks at the ' + dev.name + ': nothing was sent'); e.keep = true; throw e; }
+      if (dev.lookOnly && !U.lookOk(svc, cmd, p)) { var e = new Error('this version only looks at the ' + dev.name + ': nothing was sent'); e.keep = true; throw e; }
       await wait(TIME[cmd] || 1); if (!does[cmd]) refuse(cmd, 'not in the demo'); return does[cmd](p || new Map()); } }; };
     pg.ed = channel(6, editor); pg.lib = channel(2, librarian);
     pg.setParams = async function (items) {           // its own path in podgo-usb.js, straight to the wire
       if (dev.lookOnly) refuse(0x1e, 'look-only');
       await wait(2); items.forEach(function (it) { set(new Map([[0x62, it[0]], [0x1c, it[4] === undefined ? it[1] : it[4]], [0x1d, it[4] === undefined], [0x1a, it[5] ? 1 : 0], [0x77, it[3] && typeof it[2] === 'number' ? Math.round(it[2]) : it[2]]])); });
     };
+    if (hxtra) pg.feet = {                            // for the tests: what somebody does on the pedal itself. A change of bank isn't announced
+      press: function (v) { var was = bank.live; press(v); if (was === bank.live) tell(42, new Map([[0x5c, v % 3]])); },
+      bypass: function (g, on) { pr.setBlockEnabled(g, on, pr.current()); edited = true; tell(49, null); },
+      save: function () { lists[at.list][at.slot].blob = pr.save(); edited = false; tell(20, null); } };
     pg.close = async function () { pg.listeners = []; };
     return pg;
   }
