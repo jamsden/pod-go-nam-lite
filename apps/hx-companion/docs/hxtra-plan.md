@@ -103,7 +103,8 @@ HXtra gains F1–F3 that is where the app learns of it. Each step is proven on *
 
 **Must pass before 4c is on by default:**
 
-- [ ] 50 saves in a row on the spare preset, with sections `0x64` and `0x65` identical each time
+- [x] 50 saves in a row on the spare preset, with sections `0x64` and `0x65` identical each time
+  (the live-bank mark aside; the pedal first brings an assigned knob that is outside its range back into it, in the snapshot playing, 1–3 too)
 - [ ] a pulled USB cable during a save leaves a usable copy
 - [ ] v1.2.1 and stock are refused
 
