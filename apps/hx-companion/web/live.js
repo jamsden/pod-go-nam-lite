@@ -57,7 +57,7 @@
     var c0 = await pg.current(), c = c0, mem = L.can.blockRead && L.kept && L.kept.setlist === c0.setlist && L.kept.slot === c0.preset ? L.kept : null;
     var done = function (blob, known) {
       var pr = E.label(P.open(blob), b); if (b.made) pr.ownBank();
-      var out = pr.raw(); L.kept = { setlist: c.setlist, slot: c.preset, blob: out, pr: mem && mem.pr, known: known }; return out;      // (pr until this read is shown: it may be dropped for a change made meanwhile)
+      var out = pr.raw(); L.kept = { setlist: c.setlist, slot: c.preset, blob: out, pr: mem && mem.pr, known: known, sure: mem ? mem.sure : !c0.edited || !b.made }; return out;    // sure: nothing of 4-6 was changed on the pedal before the app looked      // (pr until this read is shown: it may be dropped for a change made meanwhile)
     };
     if (!b.made) {                                   // none yet: shown as the pedal makes them
       var plays = await pg.readPreset(false); c = await pg.current(); if (c.preset !== c0.preset || c.setlist !== c0.setlist) throw moved();
@@ -113,7 +113,7 @@
       if (b.current !== L.liveSnap) { L.liveSnap = b.current; if (S.preset && S.preset.snapshots()[b.current]) { S.snap = b.current; A.render(); } unitSnap = true; }
       // just saved there: not read for a moment (a slot read right after a save came back damaged on a POD Go)
       var saved = was && was.edited && !c.edited;
-      if (saved) { L.kept = null; L.justSaved = true; if (L.can.knobs && !L.pending.size && !L.flushing && !editTimer) A.dirty(false); }
+      if (saved) { if (!(L.kept && L.kept.known && L.kept.sure)) L.kept = null; L.justSaved = true; if (L.can.knobs && !L.pending.size && !L.flushing && !editTimer) A.dirty(false); }
       if (unitSnap || saved || (was && (was.made !== b.made || was.live !== b.live || was.says !== L.bankSeen.says))) { clearTimeout(unitTimer); unitTimer = setTimeout(refreshFromUnit, saved ? 1500 : 150); }
     }).catch(lost).finally(function () { if (L.pg === pg) bankSoon(1500); });
   }
@@ -214,7 +214,7 @@
       $('btnConnect').textContent = L.demo ? 'Leave the demo' : 'Disconnect'; $('btnDemo').hidden = true; $('btnConnect').classList.add('on');
       $('btnSaveUnit').hidden = !!L.ro && !L.save;
       if (bad) { A.status(bad.message, true); return; }
-      if (L.st && L.can.knobs) { A.status('Connected: ' + DEV() + ' firmware ' + L.hxVersion + ' with HXtra. Knobs, block on/off and snapshot names and colors go to it straight away; Save to device keeps them. Nothing else is sent to it.' + bankNote()); return; }
+      if (L.st && L.can.knobs) { A.status('Connected: ' + DEV() + ' firmware ' + L.hxVersion + ' with HXtra. Knobs, block on/off, footswitches and snapshot names and colors go to it straight away; Save to device keeps them. Nothing else is sent to it.' + bankNote()); return; }
       if (L.ro && (L.knobs || L.blocks)) { A.status('Connected: ' + DEV() + ' firmware ' + L.hxVersion + '. ' + (L.knobs && L.blocks ? 'Changes' : L.blocks ? 'Block changes' : 'Knob changes') + ' here play on the ' + DEV() + ' straight away; ' + (L.save ? 'nothing is stored on it until you use Save to device.' : 'Save to device is off.')); return; }
       if (L.st) { A.status('Connected: ' + DEV() + ' firmware ' + L.hxVersion + ', look-only: nothing is written to it. Picking a preset or snapshot here selects it on the ' + DEV() + '.' + bankNote() + ' When you\'re done: Presets tab, Copy test report.'); return; }
       if (L.ro) { A.status('Connected: ' + DEV() + ' firmware ' + L.hxVersion + ', read-only: picking a preset or snapshot here selects it on the unit, but no changes are sent to it.'); return; }
@@ -1508,6 +1508,7 @@
     var info = typeof cur.snapshot === 'number' ? cur : await q(function () { return L.pg.current(); });
     L.liveSnap = typeof info.snapshot === 'number' ? playing(info.snapshot, A.S.preset) : null;
     if (L.liveSnap !== null && A.S.preset.snapshots()[L.liveSnap]) { A.S.snap = L.liveSnap; A.render(); }   // open on the snapshot playing
+    else if (L.st) A.render();                        // (the hold footswitches' labels go by the slot)
     L.tab = cur.setlist in L.lists ? cur.setlist : L.tab;
     $('fileName').textContent = slotLabel(cur.setlist, cur.preset) + ' on the ' + DEV() + '';
     showLive(); renderLists(); dspSoon();
@@ -1638,7 +1639,7 @@
     reload(L.mirror.raw(), { grid: S.grid, snap: now && !now.missing ? liveSnap() : S.snap, unit: S.unit, name: S.name }, 'refused', tok); L.lastBuffer = held;
     A.status(why || (!here ? 'Not sent: the app can\'t see all of what the ' + DEV() + ' plays in this snapshot. Save the preset on the pedal, then try again.'
       : at !== liveSnap() ? 'Not sent: only the snapshot that is playing can be changed on the ' + DEV() + '. Pick it first.'
-      : 'Not sent: for now only knobs, block on/off and snapshot names and colors can be changed on the ' + DEV() + '. The preset is as it was.'), true);
+      : 'Not sent: for now only knobs, block on/off, footswitches and snapshot names and colors can be changed on the ' + DEV() + '. The preset is as it was.'), true);
   }
   // Going between 1-3 and 4-6 isn't announced, so before anything is sent the pedal is asked whether it still plays what is on screen
   var sureAt = 0;
@@ -1663,6 +1664,7 @@
     for (var i = 0; i < 60 && (L.pending.size || L.flushing || L.snapping); i++) await sleep(50);
     if (L.pg !== pg || S.unit !== u || !L.mirror) return;
     var snap = liveSnap(), p = editHere() && S.snap === snap ? E.plan(P, L.mirror, S.preset, snap) : null, out = p && p.params.map(function (x) { return wire(S.preset, x[0], x[1], x[2], x[3]); });
+    if (L.can.assign && S.snap === snap && !p && E.onlySwitches(P, L.mirror, S.preset, snap)) { await sendSwitches(what); return; }
     if (!p || out.some(function (x) { return !x; })) { putBack(); return; }
     if (!p.onoff.length && !out.length && !p.names.length && !p.colours.length) return;
     var made = null;
@@ -1700,6 +1702,40 @@
       }
     } catch (e) { if (L.st) resync(e); else lost(e); }
     finally { L.flushing = false; }
+  }
+  // What a footswitch does, a label, or a hold footswitch: the whole preset, to what the pedal is playing and nowhere else, then read back.
+  // Only while 1-3 play (reading it while 4-6 do can be heard), and only when 4-6 are known, as they go with it. Saving is the pedal's own.
+  async function sendSwitches(what) {
+    for (var i = 0; i < 80 && L.bank.made && !L.kept && (L.busy || L.loading || unitTimer); i++) await sleep(50);      // just saved on the pedal: being read
+    if (!L.pg || !A.S.unit || !L.mirror || !L.bank) return;
+    var S = A.S, u = S.unit, pg = L.pg, snap = liveSnap(), made = L.bank.made, bad = E.badSwitches(S.preset);
+    if (bad) { putBack('Not sent: ' + bad + '. The preset is as it was.'); return; }
+    if (L.bank.live) { putBack('Not sent: footswitches can be changed while snapshot 1, 2 or 3 plays. Pick one of those first.'); return; }
+    if (made && !(L.kept && L.kept.known && L.kept.sure)) { putBack('Not sent: the app can\'t be sure of snapshots 4-6, which go along with a footswitch change. Save the preset first, then try again.'); return; }
+    var want = P.open(S.preset.raw()), keep = { grid: S.grid, snap: S.snap, unit: u, name: S.name }, tok = A.hist.mark(), held = L.mirror.raw();
+    var form = function (pr) { var b = pr.raw(); return made ? b : X.dropIdle(b, C); }, has = function (b) { return !!C.get(C.split(b).sections, X.KEY_SNAPS); };
+    var whole = function (now, base) { var b = made ? X.withBank(now, base, C) : X.withDefaults(now, P, C) || now; if (!b) return null; var pr = E.label(P.open(b), L.bank); if (made) pr.ownBank(); return pr; };
+    var blob = form(want), old = form(P.open(held));
+    if (has(blob) !== made || has(old) !== made || blob.length > MAX_BLOB) { putBack('Not sent: the preset couldn\'t be put together with its snapshots 4-6. It is as it was.'); return; }
+    L.flushing = L.selecting = true; A.status(what + ' Sending to the ' + DEV() + '…');
+    try {
+      await q(async function () {
+        sureAt = 0; await sure(pg);
+        var was = whole(await pg.readPreset(false), held);
+        if (!was || !E.alike(P, was, P.open(held), snap)) throw Object.assign(new Error('Not sent: something was changed on the ' + DEV() + ' just now. Try again.'), { keep: true, moved: true });
+        var check = async function (sent) { var b = await pg.snapBanks(), got = whole(await pg.readPreset(false), sent.raw()); return b && b.made === made && b.current === snap && got && filled(got.raw()) === filled(sent.raw()) && !E.switchesDiffer(got, sent).length && E.alike(P, got, sent, snap) ? got : null; };
+        await pg.writeOnly(blob); var got = await check(want);
+        if (!got) {
+          await pg.writeOnly(old); var back = await check(P.open(held));
+          throw Object.assign(new Error('The ' + DEV() + ' didn\'t take that as it was sent. ' + (back ? 'The preset is as it was, here and on the pedal.' : 'Load the preset again on the pedal: what it plays now may not be right. Nothing was saved.')), { keep: true });
+        }
+        var c = await pg.current(); if (c.preset !== u.slot || c.setlist !== u.setlist || L.pg !== pg || A.S.unit !== u) return;
+        if (A.hist.rev() !== tok.rev) { setMirror(got.raw()); L.lastBuffer = got.raw(); A.hooks.edited(); return; }      // changed again meanwhile: that goes next
+        reload(got.raw(), keep, 'sent');
+        A.status(what + ' On the ' + DEV() + ' now; Save to device keeps it.');
+      });
+    } catch (e) { resync(e); }
+    finally { L.flushing = false; sureAt = 0; setTimeout(function () { L.selecting = false; }, 600); }
   }
   // ---- block changes, block on/off and snapshot names/colours go to the unit as a whole edit buffer (0x15, as
   // podgo/blocks.py since 8 Nov), then read back. For block changes the unit is the judge of its limits: if the
@@ -2032,10 +2068,11 @@
       });
       var got = back && P.open(back), kept = old ? ' Previous contents kept in ' + keptAs(bk) + '.' : '';
       if (!got || !got.blocks().some(function (b) { return !b.empty; }) && want.blocks().some(function (b) { return !b.empty; })) throw Object.assign(new Error(where + ' reads back empty.' + kept), { keep: true });
-      var no6 = six && !got.bank, diff = E.differs(P, got, want).filter(function (n) { return six || n < 4; });
-      L.kept = null; await loadLists(); await readCurrent();
+      var no6 = six && !got.bank, diff = E.differs(P, got, want).filter(function (n) { return six || n < 4; }), sw = E.switchesDiffer(got, want);
+      if (A.holdSaved) A.holdSaved({ list: u.setlist, slot: u.slot, name: u.name }, { list: setlist, slot: slot, name: name });
+      L.kept = null; await loadLists(); await readCurrent(); L.bankSeen = null;       // (our own save: no news when the pedal is next asked)
       if (keep !== null && !A.S.preset.block(keep).empty) { A.S.grid = keep; A.render(); }
-      A.status('Saved "' + name + '" to ' + where + '.' + (no6 ? ' Snapshots 4-6 are not in it: check them on the pedal.' : diff.length ? ' Snapshot' + (diff.length > 1 ? 's ' : ' ') + diff.join(', ') + ' came back different from what was here: what you see now is what was saved.' : ' Read back: as it was here, with ' + (six ? 'all six snapshots.' : 'its snapshots.')) + kept, no6 || diff.length > 0);
+      A.status('Saved "' + name + '" to ' + where + '.' + (no6 ? ' Snapshots 4-6 are not in it: check them on the pedal.' : diff.length ? ' Snapshot' + (diff.length > 1 ? 's ' : ' ') + diff.join(', ') + ' came back different from what was here: what you see now is what was saved.' : sw.length ? ' Check ' + sw.join(', ') + ' on the pedal: what is on ' + (sw.length > 1 ? 'them, or their labels,' : 'it, or its label,') + ' came back different.' : ' Read back: as it was here, with ' + (six ? 'all six snapshots.' : 'its snapshots.')) + kept, no6 || diff.length > 0 || sw.length > 0);
     } catch (e) {
       var err = new Error('Saving to ' + where + ' stopped: ' + e.message + (said ? ' Check the slot on the pedal before saving again.' : '')); err.keep = e.keep; lost(err);
     } finally { $('btnSaveUnit').disabled = false; setTimeout(function () { L.selecting = false; }, 600); }

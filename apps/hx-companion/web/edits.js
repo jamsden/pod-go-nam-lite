@@ -1,9 +1,11 @@
-// Edits to an HX Stomp with HXtra go out one setting or one block's on/off at a time: never the whole preset, which has snapshots 4-6 to lose.
+// Edits to an HX Stomp with HXtra go out one setting or one block's on/off at a time: never the whole preset, which has snapshots 4-6 to lose (but for
+// footswitches, which have no other way: live.js sendSwitches).
 // This works out which ones turn the preset the pedal has (held) into the one on screen (now), and proves it: made to a copy of held, they
 // must give now byte for byte, but for what the pedal sets by itself (follow). Anything else (a block added, a name, another snapshot's values) has no such form, and isn't sent.
 (function (root) {
   'use strict';
   var C = typeof require === 'function' ? require('./codec.js') : root.PGCodec;
+  var X = typeof require === 'function' ? require('./hxtra.js') : root.PGHxtra;
   var PAIR = 1000;                                     // a dual cab's second cab: its settings count from here up, as in preset.js
   function bytes(pr) { return pr.raw(); }
   function same(a, b) { a = bytes(a); b = bytes(b); if (a.length !== b.length) return false; for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; }
@@ -94,6 +96,39 @@
     });
     return out;
   }
+  // ---- what the footswitches do, and their labels. That can't be told to the pedal one by one: the whole preset goes (live.js sendSwitches)
+  function bare(P, pr) {                                // a copy without any of it, the value rows in the order of their numbers
+    var p = P.open(pr.raw()), l = C.get(C.get(p.sec, 3), 8), c = C.get(p.sec, 4), mine = [];
+    if (l && l.a) l.a = l.a.map(function () { return null; });
+    if (c && c.a) { (c.a[8] && c.a[8].a || []).forEach(function (e) { mine.push(plain(C.get(e, 0))); }); while (c.a.length <= 8) c.a.push(null); c.a[8] = null; }
+    p.freeRows(mine.concat(p.orphanSlots())); C.set(p.snapSec(), 8, { t: 'int', v: 0, f: null });
+    p.snapshots().forEach(function (s) { var w = p.where(s.index), r = w && w.msg !== undefined && C.get(p.msgSnap(w.msg), 2); if (!r || !r.a) return; r.a.forEach(function (x) { if (plain(x.a[1]) === 64) { x.a[0] = false; x.a[2] = null; } }); r.a.sort(function (x, y) { return plain(x.a[1]) - plain(y.a[1]); }); });      // (what a free row holds says nothing)
+    var out = C.split(p.raw()), b6 = C.get(out.sections, X.KEY_SNAPS);                     // the same in 4-6, as the pedal keeps them
+    if (b6 && X.parseBank(b6.v)) for (var k = 0; k < X.SNAPS; k++) for (var j = 0; j < 64; j++) { var q = 8 + k * X.REC.size + X.REC.rows + 7 * j; if (b6.v[q] === 64) b6.v.fill(0, q + 1, q + 7); }
+    return P.open(C.build(out));
+  }
+  // now is held, but for its footswitches, their labels and what is on a MIDI CC
+  function onlySwitches(P, held, now, snap) { try { return alike(P, bare(P, held), bare(P, now), snap); } catch (e) { return false; } }
+  // what is wrong with the footswitches in it, or null. Two things on one switch with the same place froze an HX Stomp as it loaded them (HXtra's notes)
+  function badSwitches(pr) {
+    var n = pr.fsCount(), at = {}, bad = null, count = {};
+    pr.footswitches().forEach(function (f) {
+      var k = f.fs + ':' + f.order; count[f.fs] = (count[f.fs] || 0) + 1;
+      if (f.fs >= n || !(f.order >= 0 && f.order <= 7) || at[k] || count[f.fs] > 8) bad = bad || 'FS' + (f.fs + 1) + (count[f.fs] > 8 ? ' has more than eight things on it' : ' has two things in one place'); at[k] = 1;
+      if (f.type !== 'other' && !pr.isIo(f.grid) && pr.block(f.grid).empty) bad = bad || 'FS' + (f.fs + 1) + ' has a block that isn\'t there';
+    });
+    pr.midiSwitches().forEach(function (m) { if (!pr.isIo(m.grid) && pr.block(m.grid).empty) bad = bad || 'CC ' + m.cc + ' has a block that isn\'t there'; });
+    return bad || (pr.slotsOutOfStep() ? 'its controllers are out of step' : null);
+  }
+  // the footswitches (1 up) and CCs on which two presets differ: what is on them, or a label. The order within one says nothing
+  function switchesDiffer(a, b) {
+    var of = function (p) {
+      var o = {}, add = function (k, x) { (o[k] = o[k] || []).push(JSON.stringify(x)); };
+      p.footswitches().forEach(function (f) { add('FS' + (f.fs + 1), [f.type, f.type === 'other' ? null : f.grid, f.param, f.custom, f.momentary]); });
+      p.midiSwitches().forEach(function (m) { add('CC ' + m.cc, [m.type, m.grid, m.param, m.min, m.max]); }); return o;
+    }, x = of(a), y = of(b), s = function (l) { return (l || []).sort().join(); };
+    return Object.keys(Object.assign({}, x, y)).filter(function (k) { return s(x[k]) !== s(y[k]); }).sort();
+  }
   // A stored preset made to show what the pedal plays now. infos: the pedal's answer for each block (podgo-usb.js slotInfo). Only what
   // was saved can be read of snapshots 4-6, but each block can be asked what it is set to while one of them plays.
   // -> the preset, or null when its blocks aren't the stored ones
@@ -112,6 +147,6 @@
     });
     return ok ? pr : null;
   }
-  var api = { label: label, differs: differs, alike: alike, plan: plan, apply: apply, overlay: overlay };
+  var api = { label: label, onlySwitches: onlySwitches, badSwitches: badSwitches, switchesDiffer: switchesDiffer, differs: differs, alike: alike, plan: plan, apply: apply, overlay: overlay };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PGEdits = api;
 })(typeof self !== 'undefined' ? self : this);

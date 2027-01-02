@@ -149,7 +149,7 @@
     });
     var out = { blocks: blocks, chain: blocks.map(function (b) { return b ? b.model + '/' + b.values.length : null; }), snaps: snaps,
       on: blocks.map(function (b, n) { return b ? (snaps.length ? snaps.map(function (s) { return s.blocks ? !!s.blocks[slots[n]] : null; }) : b.enabled) : null; }),
-      snapNames: snaps.map(function (s) { return s.name; }), snapCols: snaps.map(function (s) { return s.colour; }), fs: pr.footswitches(), route: null, hyb: null };
+      snapNames: snaps.map(function (s) { return s.name; }), snapCols: snaps.map(function (s) { return s.colour; }), fs: pr.helix && pr.midiSwitches ? [pr.footswitches(), pr.midiSwitches()] : pr.footswitches(), route: null, hyb: null };
     out.ctl = Object.keys(ctl).sort().map(function (k) { var c = ctl[k]; return [k, c.ctrl, c.min, c.max]; });
     var io = pr.io();
     if (!pr.helix) { out.io = [valueIn(0, io.input), valueIn(11, io.output)]; out.source = io.source + '/' + io.dest; out.hyb = pr.hybridLayout().layout; }

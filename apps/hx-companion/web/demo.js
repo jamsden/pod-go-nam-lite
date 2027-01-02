@@ -132,7 +132,7 @@
       0x65: function (p) { if (!hxtra) refuse(0x65, 'status 255'); var n = p.get(0x5c);
         if (p.has(0x6d) || p.has(0x5d)) { if (n > 2 && !bank.made) refuse(0x65, 'no snapshots 4-6 yet'); if (p.has(0x6d)) pr.setSnapshotName(n, U.text(p.get(0x6d))); if (p.has(0x5d)) pr.setSnapshotColour(n, p.get(0x5d)); edited = true; tell(49, null); }
         else if (p.size) press(n); return state(); },
-      0x15: function (p) { pr = P.open(p.get(0x6e).slice()); edited = true; tell(20, null); return null; },
+      0x15: function (p) { pr = P.open(p.get(0x6e).slice()); if (hxtra) { bank.made = !!pr.bank; if (pr.bank) pr.ownBank(); bank.live = pr.current() > 2 ? 1 : 0; lights(); } edited = true; tell(20, null); return null; },
       0x46: function (p) { var a = slotOk(p, 0x46); lists[a[0]][a[1]] = { name: U.text(p.get(0x6d)).slice(0, 16), blob: pr.save() }; at = { list: a[0], slot: a[1] }; edited = false; tell(20, null); return null; },
       0x1e: function (p) { set(p); return null; },
       0x29: function (p) { var g = p.get(0x62); if (!hxtra) refuse(0x29, 'not in the demo'); if (pr.isIo(g) || pr.block(g).empty) refuse(0x29, 'no block there'); pr.setBlockEnabled(g, p.get(0x3b), null); lights(); edited = true; tell(49, null); return null; },
@@ -161,7 +161,7 @@
     // about how long the pedals take, so that waiting looks as it does with one
     var TIME = { 0x14: 90, 0x15: 120, 0x46: 350, 0x58: 40, 9: 500, 10: 200, 15: 200 };
     var channel = function (svc, does) { return { request: async function (cmd, p) {
-      if (dev.lookOnly && !U.lookOk(svc, cmd, p, this.edit)) { var e = new Error('this version only looks at the ' + dev.name + ': nothing was sent'); e.keep = true; throw e; }
+      if (dev.lookOnly && !U.lookOk(svc, cmd, p, this.edit, this.whole)) { var e = new Error('this version only looks at the ' + dev.name + ': nothing was sent'); e.keep = true; throw e; }
       await wait(TIME[cmd] || 1); if (!does[cmd]) refuse(cmd, 'not in the demo'); return does[cmd](p || new Map()); } }; };
     pg.ed = channel(6, editor); pg.lib = channel(2, librarian);
     pg.setParams = async function (items) {           // its own path in podgo-usb.js, straight to the wire

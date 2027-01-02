@@ -114,7 +114,15 @@ HXtra gains F1–F3 that is where the app learns of it. Each step is proven on *
 - [x] FS6–FS10 by name (they are MIDI CC 20–24): the footswitch panel switches between FS1–5 and Hold: FS6–10. Built 2027-01-01.
   Checked on a real HX Stomp with a preset that uses FS6–FS8. Which footswitch a hold presses, and what FS6–FS10 do, are settings
   on the pedal the app can't read, so it shows HXtra's defaults.
-- [ ] Assigning blocks and knobs to FS6–FS10.
+- [x] Assigning blocks and knobs to FS6–FS10, and what is on FS1–FS5 and their labels. Built 2027-01-01. Goes as a whole preset (`0x15`) with
+  4–6 in it, only while 1–3 play, read back and compared, and put back if it differs. Checked on a real HX Stomp with and without
+  snapshots 4–6: kept by a save, 4–6 unchanged, undo works.
+- [ ] A new design for putting knobs on footswitches. One footswitch can work many knobs, which don't fit on its tile. Two views:
+  for a knob, which footswitch, snapshots or MIDI CC change it; for a footswitch, which knobs it changes. Until then the FS6–FS10
+  tiles look like FS1–FS5's and only show what is there. `setMidiParam` can already put a knob on one.
+- [x] Text fields for the names of FS6–FS10. Built 2027-01-01. Kept on the computer, by slot and preset name, and in saved preset files.
+- [ ] Labels for FS6–FS10 on the pedal. Neither the preset nor the firmware has a place for them: a MIDI assignment holds no text, and the
+  footswitch table ends at FS5. It needs a section of HXtra's own in the preset, as `0x65` is for the LED colour.
 - [ ] Preset LED colour.
 - [ ] Drawing serial presets properly.
 - [ ] Command Center with Tap. The app has no Command Center now, so this may deserve its own design.

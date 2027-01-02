@@ -184,9 +184,8 @@ ol.models button { border-color: transparent; }
 .switches { display: grid; grid-template-columns: repeat(3, 1fr) 0.9fr; gap: 8px; margin-bottom: 18px; }
 .sw { border: 1px solid var(--rule); border-radius: 10px; padding: 8px; background: var(--panel); min-height: 66px; }
 .sw.toe { border-style: dashed; }
-.sw.held { border-style: dashed; }   /* HXtra's: reached by holding another one */
-.sw .hold { margin: -3px 0 6px; font-size: 11px; color: var(--muted); }
 .fsview[hidden] { display: none; }
+#fsHoldRow[hidden], #fsHint:empty { display: none !important; }
 .swh { font: 600 11px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
 .swn { color: var(--muted); font-size: 13px; }
 .swb { display: flex; align-items: center; gap: 7px; width: 100%; padding: 4px 6px; margin-top: 2px; border: 1px solid transparent;

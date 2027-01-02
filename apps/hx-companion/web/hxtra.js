@@ -101,10 +101,20 @@
              names: e,                                 // a snapshot's name and colour
              save: e,                                  // with the pedal's own save (0x46), which writes all six as it has them
              readAll: false,                           // F2: all of 4-6 as they are now, without playing them
+             assign: e,                                // footswitches, their labels and the hold footswitches: the whole preset, while 1-3 play
              whole: false };                           // whole presets: docs/hxtra-plan.md, 4d
   }
 
-  var api = { withDefaults: withDefaults, dropIdle: dropIdle, can: can, KEY_SNAPS: KEY_SNAPS, KEY_COLOUR: KEY_COLOUR, REC: REC, SNAPS: SNAPS, COLOURS: COLOURS, BLOCKS: BLOCKS,
+  // ---- labels for the hold footswitches. The pedal has no place for them, so the app keeps them, by slot and name: {'0:5': {name, labels}}.
+  // at: {list, slot, name}. A preset found in another slot than its labels were kept for has them still, if only one of that name has any
+  function cleanLabels(l) { var o = []; for (var i = 0; i < 5; i++) o.push(String((Array.isArray(l) && typeof l[i] === 'string' && l[i]) || '').replace(/[^\x20-\x7e]/g, '').slice(0, 16)); return o; }
+  function holdFind(store, at) {
+    var name = String(at.name).trim(), e = store[at.list + ':' + at.slot]; if (e && e.name === name) return cleanLabels(e.labels);
+    var by = name === 'New Preset' ? [] : Object.keys(store).filter(function (k) { return store[k] && store[k].name === name; }); return cleanLabels(by.length === 1 ? store[by[0]].labels : null);
+  }
+  function holdPut(store, at, labels) { var l = cleanLabels(labels), o = Object.assign({}, store); o[at.list + ':' + at.slot] = { name: String(at.name).trim(), labels: l }; return o; }      // (empty ones too: cleared, not unknown)
+
+  var api = { cleanLabels: cleanLabels, holdFind: holdFind, holdPut: holdPut, withDefaults: withDefaults, dropIdle: dropIdle, can: can, KEY_SNAPS: KEY_SNAPS, KEY_COLOUR: KEY_COLOUR, REC: REC, SNAPS: SNAPS, COLOURS: COLOURS, BLOCKS: BLOCKS,
               parseBank: parseBank, withBank: withBank, buildBank: buildBank, parseColour: parseColour, knobs: knobs, block: block };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PGHxtra = api;
 })(typeof self !== 'undefined' ? self : this);

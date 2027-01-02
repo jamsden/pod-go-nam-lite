@@ -269,6 +269,7 @@
     }
     // Line 6's own HX Effects presets leave an EXP pedal that only switches a block on out of the count (20 of the 99 on the owner's unit, 2026-12-29)
     if (this.helix && cnt !== undefined && cnt !== null && plain(cnt) === used.length) n = used.length;
+    if (this.lay && this.lay.device === 'stomp') n = used.length;       // nor does an HX Stomp (20 of an owner's presets, 2027-01-01)
     if (cnt !== undefined && cnt !== null && plain(cnt) !== n) return true;
     for (var v = 0, ns = this.bank ? X.SNAPS : this.snapCount(); v < ns && !bad; v++) {   // HXtra's 4 to 6 may lag behind: it puts them in step itself
       var w = this.where(v);
@@ -285,7 +286,7 @@
     if (!lists || lists.t !== 'arr') return;
     lists.a.forEach(function (list, i) { if (list && list.t === 'arr' && !list.a.length) lists.a[i] = null; });   // as the unit writes a controller with none
     if (!this.slotsOutOfStep()) return;
-    var used = this.ctlValued(), n = this.ctlSlots().length;
+    var used = this.ctlValued(), n = this.lay && this.lay.device === 'stomp' ? used.length : this.ctlSlots().length;
     for (var v = 0, ns = this.snapCount(); v < ns; v++) {
       var w = this.where(v), j;
       if (!w) continue;
@@ -417,6 +418,7 @@
       list.a.forEach(function (e) {
         var d = get(e, 1), grid = plain(get(d, 5)), param = ctlParam(d);
         out[grid + ':' + param] = { ctrl: ctrl, snap: ctrl === sc, slot: plain(get(e, 0)), min: plain(get(d, 2)), max: plain(get(d, 3)) };
+        if (ctrl === 8) out[grid + ':' + param].cc = plain(get(d, 1));
       });
     });
     return out;
@@ -433,6 +435,48 @@
       out.push({ cc: cc, type: block ? 'block' : 'param', grid: grid, param: block ? null : ctlParam(d), min: block ? null : plain(get(d, 2)), max: block ? null : plain(get(d, 3)) });
     });
     return out.sort(function (a, b) { return a.cc - b.cc || a.grid - b.grid || a.param - b.param; });
+  };
+
+  // Put block grid's on/off on a CC, or take it off (null). A block has one at most, as on the pedal. It is numbered among the controllers, but
+  // has no value, so no row in the snapshots, and isn't counted.
+  Preset.prototype.midiList = function () {
+    var lists = get(this.sec, 4); if (!this.lay || this.lay.device !== 'stomp' || !lists || lists.t !== 'arr') throw new Error('only for an HX Stomp preset');
+    while (lists.a.length <= 8) lists.a.push(null);
+    return lists;
+  };
+  function dropFrom(lists, ctrl, test) { var l = lists.a[ctrl]; if (!l || l.t !== 'arr') return; l.a = l.a.filter(function (e) { return !test(get(e, 1)); }); if (l.f === 0xdc && l.a.length <= 15) l.f = null; if (!l.a.length) lists.a[ctrl] = null; }
+  function addTo(lists, ctrl, entry) { var l = lists.a[ctrl]; if (!l || l.t !== 'arr') lists.a[ctrl] = A([entry]); else { l.a.push(entry); if (l.f === null && l.a.length > 15) l.f = 0xdc; } }
+  Preset.prototype.freeSlot = function () {
+    var used = this.usedSlots(); for (var s = 0; s < SNAP_ROWS; s++) if (!used[s]) return s;
+    throw new Error('the preset already has 64 controlled settings');
+  };
+  Preset.prototype.setMidiBlock = function (grid, cc) {
+    var lists = this.midiList(), b = this.block(grid); if (b.empty || this.isIo(grid)) throw new Error('block ' + grid + ' is empty');
+    dropFrom(lists, 8, function (d) { return plain(get(d, 5)) === grid && plain(get(d, 4)) === 2; }); if (cc === null) return;
+    addTo(lists, 8, M([[0, I(this.freeSlot())], [1, M([[0, I(8)], [1, I(cc)], [2, null], [3, null], [4, I(2)], [5, I(grid)], [9, I(5)], [10, I(300)], [11, b.enabled], [12, I(0)]])]]));
+  };
+  // Put a setting on a CC, going between min and max, or take it off (null): then it keeps the value it has now. It starts at its own value
+  // in each snapshot.
+  Preset.prototype.setMidiParam = function (grid, param, cc, min, max) {
+    var lists = this.midiList(), c = this.controllers()[grid + ':' + param], half = param >= PAIR ? 1 : 0, vals = this.valNodes(grid, half), node = vals[param % PAIR], self = this, v, w;
+    if (node === undefined) throw new Error('no such setting');
+    if (c && c.ctrl !== 8) throw new Error('that setting is already on ' + (c.snap ? 'the snapshots' : c.ctrl < 3 ? 'EXP ' + c.ctrl : 'a footswitch') + ': take it off there first');
+    var as = function (x) { return node === true || node === false ? !!x : node.t === 'int' ? I(Math.round(+x)) : f32node(+x); };
+    if (c && cc !== null) { lists.a[8].a.forEach(function (e) { var d = get(e, 1); if (plain(get(d, 4)) !== 2 && plain(get(d, 5)) === grid && ctlParam(d) === param) { C.set(d, 1, I(cc)); C.set(d, 2, as(min)); C.set(d, 3, as(max)); } }); return; }
+    if (c) {
+      var keep = this.paramIn(grid, param, this.current()); dropFrom(lists, 8, function (d) { return plain(get(d, 4)) !== 2 && plain(get(d, 5)) === grid && ctlParam(d) === param; });
+      this.freeRows([c.slot]); vals[param % PAIR] = like(node, keep); this.packSlots(); return;
+    }
+    if (cc === null) return;
+    var slot = this.freeSlot(), spots = [];
+    for (v = 0; v < this.snapCount(); v++) {
+      w = this.where(v); if (!w) continue;
+      var row = get(this.msgSnap(w.msg), 2).a.find(function (r) { return plain(r.a[1]) === 64; }); if (!row) throw new Error('snapshot ' + (v + 1) + ' has no free value row');
+      spots.push([row, self.paramIn(grid, param, v)]);
+    }
+    spots.forEach(function (x) { x[0].a[0] = false; x[0].a[1] = like(x[0].a[1], slot); x[0].a[2] = as(x[1]); });
+    addTo(lists, 8, M([[0, I(slot)], [1, M([[0, I(8)], [1, I(cc)], [2, as(min)], [3, as(max)], [4, I(0)], [5, I(grid)], [6, M([[28, I(half)], [29, I(param % PAIR)], [41, false]])], [7, I(half)], [13, false]])]]));
+    this.packSlots();
   };
 
   // ---- footswitches (section 3, key 8: nine switches, each a list of assignments; format notes "Footswitches")

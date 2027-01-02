@@ -375,8 +375,12 @@
     var v = p.get(0x77); if (v instanceof F32) v = v.v;
     return p.size === 5 && typeof p.get(0x1d) === "boolean" && whole(p.get(0x1a), 1) && whole(p.get(0x1c), 63) && (typeof v === "boolean" || Number.isFinite(v));
   }
-  function lookOk(svc, cmd, params, edit) {
+  // whole: the one preset that may go to the edit buffer now (writeOnly), byte for byte
+  function lookOk(svc, cmd, params, edit, whole) {
     if (edit === true && editOk(svc, cmd, params)) return true;
+    if (edit === true && whole instanceof Uint8Array && svc === 6 && cmd === CMD.SET_EDITBUF && params instanceof Map && params.size === 1) {
+      var b = params.get(K.PBLOB); return b instanceof Uint8Array && b.length === whole.length && b.every(function (x, i) { return x === whole[i]; });
+    }
     if ((LOOK[svc] || []).indexOf(cmd) < 0) return false;
     if (svc !== 6 || cmd !== 0x65 || params === null || params === undefined) return true;
     var n = params instanceof Map && params.size === 1 ? params.get(0x5c) : null;
@@ -387,7 +391,7 @@
       var hello = data.length === 9 && data[0] === 1 && data[2] === this.svc && data[8] === this.svc;   // opening the service
       var req = null;
       if (!hello) { try { req = MP.decode(data.slice(8)); } catch (e) { /* not a request: refused */ } }
-      if (!hello && !(req instanceof Map && lookOk(this.svc, req.get(K.CMD), req.get(K.PARAMS), this.edit))) {
+      if (!hello && !(req instanceof Map && lookOk(this.svc, req.get(K.CMD), req.get(K.PARAMS), this.edit, this.whole))) {
         var no = fail(this.edit ? "only knobs, block on/off, snapshot names and a save can be sent to the " + (this.unit || "device") + " for now: nothing was sent" : "this version only looks at the " + (this.unit || "device") + ": nothing was sent"); no.keep = true; throw no;
       }
     }
@@ -658,6 +662,10 @@
     if (await this.ed.request(CMD.SET_EDITBUF, new Map([[K.PBLOB, blob]]), 10000) === PENDING) await done;
     await this.settle(150);
     this.stirred = Date.now();
+  };
+  // the same to a unit that is otherwise only looked at: the gate lets this one preset through, and nothing like it before or after
+  PodGo.prototype.writeOnly = async function (blob) {
+    this.ed.whole = blob; try { await PodGo.prototype.writeEditBuffer.call(this, blob); } finally { this.ed.whole = null; }      // (live.js shuts writeEditBuffer itself on such a unit)
   };
   PodGo.prototype.saveAs = async function (slot, name, setlist) {
     if (setlist === undefined) setlist = (await this.current()).setlist;

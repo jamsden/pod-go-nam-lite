@@ -87,6 +87,11 @@ COMPANION_STOMP=1 COMPANION_STOMP_EDIT=1 npm start
   or from a footswitch: 4, 5 and 6 start as copies of 1, 2 and 3.
 - You can change knobs and turn blocks on or off in the snapshot that is playing. You hear it straight away.
 - Right-click a snapshot to rename or recolor it. Naming one of 4–6 before they exist makes the pedal go to it.
+- **Footswitches**: type a label on FS1–FS5, or choose a block's footswitch on its card. **Hold: FS6–10** shows what holding a
+  footswitch does. Choose a block's **Hold** footswitch on its card, while snapshot 1, 2 or 3 plays. You can change a knob that is on
+  FS6–FS10 from the label under the knob, but not put a new one there yet. You can name FS6–FS10 once something is on them. The preset
+  has no place for those names, so the app keeps them on your computer: they don't show on the pedal or on another computer. They go
+  along when you save to another slot, and are in a preset you save as a file. A preset renamed on the pedal or in HX Edit loses them.
 - **Save to device** has the pedal save what it is playing, with all its snapshots. The app first keeps a copy of what was in the
   slot, and reads the slot back afterwards. You can also save on the pedal, or load the preset again to drop your changes.
 - Anything else, such as adding a block, isn't sent: the app puts the preset back as it was.

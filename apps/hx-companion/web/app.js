@@ -197,7 +197,7 @@
   function loadBlob(blob, name, file, same) {
     var pr = P.open(blob);
     if (same) HIST.flush();
-    S.preset = pr; S.name = name || 'Preset'; S.file = file || null; S.grid = null; S.io = null; S.unit = null; S.route = null; panelMem = {};
+    S.preset = pr; S.name = name || 'Preset'; S.file = file || null; S.grid = null; S.io = null; S.unit = null; S.route = null; panelMem = {}; S.holdAt = S.holdFile = null;
     setL6();
     document.body.classList.toggle('hx', !!pr.helix);
     document.body.classList.toggle('hxfx', !!(pr.lay && pr.lay.device === 'hxfx'));
@@ -245,6 +245,7 @@
     if (obj && (obj.format === 'podgo-preset' || obj.format === 'hx-preset')) {
       if (S.backup) $('library').hidden = true; S.backup = null;
       loadBlob(C.bytesOf(obj.blob), obj.name, fpath);
+      if (obj.holdLabels) { S.holdFile = window.PGHxtra.cleanLabels(obj.holdLabels); render(); }
       return;
     }
     // a bare preset blob
@@ -278,7 +279,8 @@
 
   function wrapper() {
     if (S.preset.helix) return C.packPlain({ format: 'hx-preset', version: 1, device: 'helix', name: S.name, saved: new Date().toISOString(),
-      blob: isStomp() ? window.PGHxtra.dropIdle(S.preset.save(), C) : S.preset.save() });
+      blob: isStomp() ? window.PGHxtra.dropIdle(S.preset.save(), C) : S.preset.save(),
+      holdLabels: isStomp() && holdLabels().some(Boolean) ? holdLabels() : undefined });
     return C.packPlain({ format: 'podgo-preset', version: 1, name: S.name, saved: new Date().toISOString(),
       firmware: { sixSnapshots: S.preset.hasSix() }, blob: S.preset.save() });
   }
@@ -507,31 +509,62 @@
   function hasHold() { return isStomp() && (STOMP_FW === 'hxtra' || !!(hooks.hxtra && hooks.hxtra()) || (STOMP_FW === 'auto' && (!!hxtra() || hxtraKnobs() || holdOn().length > 0))); }
   S.fsHeld = (window.localStorage && localStorage.getItem('fsHeld')) === '1';
   function setHeld(v) { S.fsHeld = v; try { localStorage.setItem('fsHeld', v ? '1' : '0'); } catch (e) { /* this time only */ } render(); }
-  function renderHolds(box) {
-    var pr = S.preset, n = pr.fsCount(), all = holdOn(), snap = pr.snapshot(S.snap);
-    for (var k = 0; k < HOLDS; k++) {
-      var on = all.filter(function (x) { return x.cc === HOLD_CC + k; }), el = document.createElement('div'), h = document.createElement('div'); el.className = 'sw held' + (on.length ? '' : ' none');
-      h.className = 'swh'; h.textContent = 'FS' + (n + 1 + k); el.appendChild(h);
-      if (n === 5) { var u = document.createElement('div'); u.className = 'hold'; u.textContent = 'Hold FS' + (k + 1); el.appendChild(u); }
-      if (!on.length) { var no = document.createElement('div'); no.className = 'swn'; no.textContent = '—'; el.appendChild(no); }
-      on.forEach(function (x, at) {
-        var blk = pr.block(x.grid), b = document.createElement('button'), t = document.createElement('span'); b.type = 'button'; b.className = 'swb' + (x.grid === S.grid ? ' sel' : '');
-        if (blk.empty) { t.textContent = 'Not a block'; b.disabled = true; b.appendChild(t); el.appendChild(b); return; }
-        var inf = infoB(blk), two = x.param >= P.PAIR ? pr.second(x.grid) : null, p = x.type === 'param' && ((two ? infoD(two) : inf).params || [])[x.param % P.PAIR];
-        if (x.type === 'block') {
-          var led = document.createElement('span'), lit = snap && !snap.missing ? !!snap.blocks[x.grid] : blk.enabled; led.className = 'led';
-          led.style.background = hex(ledFor(Object.assign({}, blk, { enabled: lit }))); b.appendChild(led);
-          t.textContent = inf.name; b.title = inf.name + ': on and off. It is ' + (lit ? 'on' : 'off') + ' in this snapshot.';
-        } else {
-          t.textContent = (p && p.name || 'Setting ' + (x.param % P.PAIR + 1));
-          b.title = inf.name + ', ' + t.textContent + (p ? ': between ' + fmtAny(p, x.min) + ' and ' + fmtAny(p, x.max) : '');
-        }
-        b.appendChild(t); b.onclick = function () { S.grid = x.grid; render(); };
-        if (x.type === 'param' && !(at && on[at - 1].type === 'param' && on[at - 1].grid === x.grid)) { var of = document.createElement('div'); of.className = 'under'; of.textContent = inf.name; el.appendChild(of); }   // whose knobs these are
-        el.appendChild(b);
+  function holdName(cc) { return cc >= HOLD_CC && cc < HOLD_CC + HOLDS ? 'FS' + (S.preset.fsCount() + 1 + cc - HOLD_CC) : 'MIDI CC ' + cc; }
+  function holdOptions(sel, now, none) {               // FS6 to FS10, each with the footswitch to hold for it, and the CC it is on if that is another
+    var opt = function (v, t) { var o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); }; sel.innerHTML = '';
+    if (none) opt('', none);
+    for (var k = 0; k < HOLDS; k++) opt(HOLD_CC + k, holdName(HOLD_CC + k) + (S.preset.fsCount() === 5 ? ' (hold FS' + (k + 1) + ')' : ''));
+    if (now !== null && now !== undefined && (now < HOLD_CC || now >= HOLD_CC + HOLDS)) opt(now, holdName(now));
+  }
+  // A knob on a hold footswitch: which one, and the two values it goes between
+  function holdDialog(grid, param) {
+    var pr = S.preset, box = document.createElement('div'), sel = document.createElement('select'), has = pr.midiSwitches().filter(function (x) { return x.grid === grid && x.param === param; })[0]; if (!has) return;
+    var b = pr.block(grid), p = infoB(b).params[param], type = b.types[param], ch = choicesOf(p), lo = p.min !== undefined ? +p.min : 0, hi = p.max !== undefined ? +p.max : 1, vals = [has.min, has.max]; box.className = 'fsdlg';
+    holdOptions(sel, has.cc, 'None (take it off)'); sel.value = has.cc;
+    var line = function (t, el) { var l = document.createElement('label'), sp = document.createElement('span'); sp.textContent = t; l.appendChild(sp); l.appendChild(el); box.appendChild(l); return l; };
+    line('Footswitch', sel);
+    if (type !== 'bool') ['From', 'To'].forEach(function (t, k) {
+      var el, out;
+      if (ch) { el = document.createElement('select'); ch.forEach(function (x, n) { var o = document.createElement('option'); o.value = n + (type === 'int' ? lo : 0); o.textContent = x; el.appendChild(o); }); el.value = Math.round(vals[k]); el.onchange = function () { vals[k] = +el.value; }; line(t, el); }
+      else { el = document.createElement('input'); el.type = 'range'; el.min = lo; el.max = hi; el.step = type === 'int' ? 1 : 'any'; el.value = vals[k]; out = document.createElement('span'); out.className = 'val'; out.textContent = fmt(p, vals[k], false); el.oninput = function () { vals[k] = +el.value; out.textContent = fmt(p, vals[k], false); }; line(t, el).appendChild(out); }
+    });
+    mxDialog(document, (p.name || 'This setting') + ' on ' + holdName(has.cc), 'Each hold goes from one value to the other.', box, 'Change', function () { edit(function () { pr.setMidiParam(grid, param, sel.value === '' ? null : +sel.value, vals[0], vals[1]); }); });
+  }
+  // Their labels: kept on this computer for a preset on the pedal, and in the file for one that is saved as a file (hxtra.js holdFind)
+  function holdStore() { return hooks.demo && hooks.demo() ? 'holdLabelsDemo' : 'holdLabels'; }
+  function holdAt() { if (S.unit) S.holdAt = { list: S.unit.setlist, slot: S.unit.slot, name: S.unit.name }; return S.holdAt; }
+  function holdLabels() { var at = holdAt(); return at ? window.PGHxtra.holdFind(mxLoad(holdStore(), {}), at) : window.PGHxtra.cleanLabels(S.holdFile); }
+  function setHoldLabel(k, text) {
+    var l = holdLabels(), at = holdAt(); l[k] = text; l = window.PGHxtra.cleanLabels(l);
+    if (!at) { S.holdFile = l; dirty(true); }
+    else if (!mxKeep(holdStore(), window.PGHxtra.holdPut(mxLoad(holdStore(), {}), at, l))) return;
+    render(); status(at ? 'Label for ' + holdName(HOLD_CC + k) + ' kept on this computer. The pedal has no place for it, so it shows only here.' : 'Label for ' + holdName(HOLD_CC + k) + ' changed. Save the file to keep it.');
+  }
+  function holdSaved(from, to) { var x = window.PGHxtra, st = mxLoad(holdStore(), {}); mxKeep(holdStore(), x.holdPut(st, to, x.holdFind(st, from))); }      // saved to a slot: they go along
+  function renderHolds(box) {                          // the same tiles as FS1-FS5's
+    var pr = S.preset, n = pr.fsCount(), all = holdOn(), names = holdLabels();
+    for (var k = 0; k < HOLDS; k++) (function (k) {
+      var id = holdName(HOLD_CC + k), on = all.filter(function (x) { return x.cc === HOLD_CC + k; }).map(function (x) {
+        var b = pr.block(x.grid), two = x.param >= P.PAIR ? pr.second(x.grid) : null, p = x.type === 'param' && !b.empty && ((two ? infoD(two) : infoB(b)).params || [])[x.param % P.PAIR];
+        return { type: x.type, grid: x.grid, name: x.type === 'param' ? p && p.name || 'Setting ' + (x.param % P.PAIR + 1) : b.empty ? 'Empty' : infoB(b).name, led: x.type === 'param' || b.empty ? 462860 : ledFor(b) };
       });
+      var el = document.createElement('div'), h = document.createElement('div'); el.className = 'sw' + (on.length ? '' : ' none'); h.className = 'swh'; h.textContent = id; if (n === 5) h.title = 'Hold FS' + (k + 1); el.appendChild(h);
+      switchRows(el, on, on.length && nameField(on, names[k], 'Your name for ' + id + '. Kept on this computer: the pedal has no place for it.', function (v) { setHoldLabel(k, v); }));
       box.appendChild(el);
-    }
+    })(k);
+  }
+  // what is on a footswitch: its name, then a row for each thing
+  function switchRows(el, on, field) {
+    if (field) el.appendChild(field);
+    if (!on.length) { var n = document.createElement('div'); n.className = 'swn'; n.textContent = '—'; el.appendChild(n); }
+    on.forEach(function (x) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'swb' + (x.grid === S.grid ? ' sel' : '');
+      var led = document.createElement('span'); led.className = 'led'; led.style.background = hex(x.led); b.appendChild(led);
+      var t = document.createElement('span'); t.textContent = x.name + (x.type === 'param' ? ' (parameter)' : x.type === 'other' ? ' (not a block)' : ''); b.appendChild(t);
+      if (x.type === 'block' && !S.preset.block(x.grid).empty) b.onclick = function () { S.grid = x.grid; render(); };
+      else b.disabled = true;
+      el.appendChild(b);
+    });
   }
   function renderSwitches() {
     var pr = S.preset, box = $('switches'), all = pr.footswitches(), hyb = S.fsView === 'hybrid' && !isHx();
@@ -541,7 +574,9 @@
     var can = hasHold(), held = can && S.fsHeld, n = can ? pr.fsCount() : 0; $('fsHoldView').hidden = !can;
     if (can) {
       $('fsPress').textContent = 'FS1–' + n; $('fsHold').textContent = 'Hold: FS' + (n + 1) + '–' + (n + HOLDS);
-      $('fsPress').title = 'What a press of each footswitch does'; $('fsHold').title = 'What holding a footswitch does, with HXtra on the pedal';
+      $('fsPress').title = 'What a press of each footswitch does in Stomp mode';
+      $('fsHold').title = n === 5 ? 'What holding a footswitch does, as HXtra sets it up: FS1 held is FS6, FS2 is FS7, and so on to FS5, which is FS10. You can change that on the pedal. Holding FS1–FS3 works in Stomp mode only. Names here are kept on this computer, not on the pedal.'
+        : 'HXtra\'s hold footswitches. Which footswitch you hold for each is set on the pedal. Names here are kept on this computer, not on the pedal.';
       [['fsPress', false], ['fsHold', true]].forEach(function (x) { var b = $(x[0]); b.classList.toggle('on', held === x[1]); b.setAttribute('aria-pressed', String(held === x[1])); b.onclick = function () { setHeld(x[1]); }; });
     }
     $('fsViewStomp').onclick = function () { setFsView('stomp'); };
@@ -552,8 +587,7 @@
       : isStomp() ? 'Stomp mode: the ' + hxName() + '\'s switches, in number order.'
       : isHx() ? 'Stomp mode, laid out as on the Helix Floor. FS1 and FS7 work as stomps when the Helix is set to 10 stomp switches; FS6 and FS12 are MODE and TAP. Assign blocks from the block card.'
       : 'Stomp mode, laid out as on the POD Go. Click a block to edit it; assign blocks from the block card.';
-    if (held) $('fsHint').textContent = n === 5 ? 'What holding a footswitch does, as HXtra sets it up. You can change that on the pedal. Holding FS1–FS3 works in Stomp mode only.'
-      : 'HXtra\'s hold footswitches. Which footswitch you hold for each is set on the pedal.';
+    if (can) $('fsHint').textContent = '';             // told by the two buttons, when the mouse is on them
     if (hyb) $('fsHint').appendChild(fwLink());
     box.innerHTML = '';
     if (held) { renderHolds(box); return; }
@@ -577,29 +611,23 @@
       fsPlace(el, i);
       if (!h0) { var h = document.createElement('div'); h.className = 'swh'; h.textContent = fsName(i) + (on.length && on[0].momentary ? ' · momentary' : ''); el.appendChild(h); }
       h0 = false;
-      if (on.length) el.appendChild(switchName(i, on));
-      if (!on.length) { var n = document.createElement('div'); n.className = 'swn'; n.textContent = '—'; el.appendChild(n); }
-      on.forEach(function (x) {
-        var b = document.createElement('button'); b.type = 'button'; b.className = 'swb' + (x.grid === S.grid ? ' sel' : '');
-        var led = document.createElement('span'); led.className = 'led'; led.style.background = hex(x.led); b.appendChild(led);
-        var t = document.createElement('span'); t.textContent = x.name + (x.type === 'param' ? ' (parameter)' : x.type === 'other' ? ' (not a block)' : ''); b.appendChild(t);
-        if (x.type === 'block' && !pr.block(x.grid).empty) b.onclick = function () { S.grid = x.grid; render(); };
-        else b.disabled = true;
-        el.appendChild(b);
-      });
+      switchRows(el, on, on.length && switchName(i, on));
       box.appendChild(el);
     });
   }
   // the switch's name on the unit, for all its blocks at once ('' = the unit shows the block names)
   function switchName(i, on) {
-    var pr = S.preset, inp = document.createElement('input');
+    var pr = S.preset;
+    return nameField(on, on[0].custom || '', 'The name ' + fsName(i) + ' shows on the device' + (on.length > 1 ? ', for all ' + on.length + ' blocks on it' : '') + '. Empty: the block names.', function (v) { edit(function () { pr.setSwitchLabel(i, v); }); });
+  }
+  function nameField(on, value, title, set) {
+    var inp = document.createElement('input');
     inp.type = 'text'; inp.className = 'swname'; inp.maxLength = P.FS_LABEL_MAX; inp.spellcheck = false;
-    inp.value = on[0].custom || '';
+    inp.value = value; inp.title = title;
     inp.placeholder = on.length > 1 ? 'Name (' + on.length + ' blocks)' : 'Name (' + on[0].name + ')';
-    inp.title = 'The name ' + fsName(i) + ' shows on the device' + (on.length > 1 ? ', for all ' + on.length + ' blocks on it' : '') + '. Empty: the block names.';
     inp.onclick = function (e) { e.stopPropagation(); };
     inp.onkeydown = function (e) { if (e.key === 'Enter') inp.blur(); };
-    inp.onchange = function () { edit(function () { pr.setSwitchLabel(i, inp.value); }); };
+    inp.onchange = function () { set(inp.value); };
     return inp;
   }
   function renderFsRow(b) {
@@ -613,6 +641,11 @@
         sel.appendChild(e);
       });
     sel.value = mine ? String(mine.fs) : '';
+    $('fsHoldRow').hidden = !hasHold();
+    if (hasHold()) {
+      var hs = $('fsHoldSel'), on = pr.midiSwitches().filter(function (x) { return x.grid === S.grid && x.type === 'block'; })[0]; holdOptions(hs, on && on.cc, 'None'); hs.value = on ? on.cc : '';
+      hs.onchange = function () { var v = hs.value === '' ? null : +hs.value; edit(function () { pr.setMidiBlock(S.grid, v); }); };
+    }
     $('fsLabel').value = mine ? mine.custom : ''; $('fsLabel').placeholder = mine ? mine.name : ''; $('fsLabel').disabled = !mine;
     $('fsMom').checked = !!(mine && mine.momentary); $('fsMom').disabled = !mine;
     ($('fsMom').closest('label') || $('fsMom')).title = pr.helix ? 'The switch acts only while you hold it. Applies to the whole switch' : 'On only while you hold the switch. The POD Go keeps this setting, but its firmware ignores it today: a test firmware that acts on it, for FS7 and FS8 only, is being tried.';
@@ -1408,6 +1441,11 @@
       t = document.createElement('button'); t.type = 'button'; t.className = 'snapctl fsctl'; t.textContent = fsName(c.ctrl - 3);
       t.title = fsName(c.ctrl - 3) + ' switches this between ' + (type === 'bool' ? 'off and on' : fmtAny(p, c.min) + ' and ' + fmtAny(p, c.max)) + '. Click to change it or take it off.';
       t.onclick = function (ev) { ev.stopPropagation(); switchDialog(grid, i, p, type); }; return t;
+    }
+    if (c && c.ctrl === 8 && isStomp()) {             // on a MIDI CC, which the hold footswitches are
+      t = document.createElement('button'); t.type = 'button'; t.className = 'snapctl fsctl'; t.textContent = c.cc >= HOLD_CC && c.cc < HOLD_CC + HOLDS ? holdName(c.cc) : 'CC ' + c.cc;
+      t.title = holdName(c.cc) + ' takes this from ' + fmtAny(p, c.min) + ' to ' + fmtAny(p, c.max) + '. Click to change it or take it off.';
+      t.onclick = function (ev) { ev.stopPropagation(); if (i < P.PAIR) holdDialog(grid, i); }; return t;
     }
     if (!c) return null;
     t = document.createElement('span'); t.className = c.snap ? 'snapctl' : 'ctl';
@@ -3425,7 +3463,7 @@
     var notes = { 'NAM Blank': 'Volume and NAM only', 'NAM Essentials': 'A compact NAM board', 'NAM Full Board': 'Eight blocks around NAM' };
     templates = t.map(function (x) { return { name: x.name, bytes: x.bytes, note: notes[x.name] || '' }; });
   });
-  window.CompanionApp = { namDefaults: namDefaults, isNamModel: isNamM, drawPops: renderEqPop, openGeq: openGeq, drawGeq: drawGeq, closeGeq: closeGeq, geqShown: function () { return S.io === 'glob' || geqOpen(); }, S: S, meters: !!api.meters, hooks: hooks, t3kShow: function (r, mode, done) { showT3k(r, mode || 'pick', done); }, t3kCard: function (t) { return t3kCard(t); }, t3kCredits: function (c) { t3kCred = c; render(); }, picker: picker, putModel: putModel, removeBlock: removeBlock, catalogue: function () { return { list: catalogue(), by: CATBY }; }, loadBlob: loadBlob, render: render, renderBlock: renderBlock, status: status,
+  window.CompanionApp = { holdSaved: holdSaved, namDefaults: namDefaults, isNamModel: isNamM, drawPops: renderEqPop, openGeq: openGeq, drawGeq: drawGeq, closeGeq: closeGeq, geqShown: function () { return S.io === 'glob' || geqOpen(); }, S: S, meters: !!api.meters, hooks: hooks, t3kShow: function (r, mode, done) { showT3k(r, mode || 'pick', done); }, t3kCard: function (t) { return t3kCard(t); }, t3kCredits: function (c) { t3kCred = c; render(); }, picker: picker, putModel: putModel, removeBlock: removeBlock, catalogue: function () { return { list: catalogue(), by: CATBY }; }, loadBlob: loadBlob, render: render, renderBlock: renderBlock, status: status,
     ask: function (title, intro, body, okText, onOk) { return mxDialog(document, title, intro, body, okText, onOk); },   // window.prompt doesn't exist in Electron
     pickSnap: pickSnap, colour: function (i) { return (COLOURS[i] || COLOURS[0])[1]; }, edit: edit, dirty: dirty, mark: mark, chainKey: chainKey, dspSeen: dspSeen, hist: HIST, confirmLose: confirmLose, shows: function (grid) { return grid === S.grid || grid === S.io || !!popFor(grid); }, info: info, isNam: isNamM, namSlot: namSlot,
     compOn: compPick };

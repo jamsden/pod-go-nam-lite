@@ -92,3 +92,33 @@ test('the hold footswitches are read from the MIDI CCs, a block and a knob on th
     { cc: 24, type: 'block', grid: 3, param: null, min: null, max: null }, { cc: 85, type: 'block', grid: 1, param: null, min: null, max: null }]);
   eq(p.save(), blob); assert.deepEqual(P.open(F.preset({ blocks: BLK })).midiSwitches(), []);
 });
+
+const ASG = [[1, { model: 100, values: [0.5, 0.25, 0.75] }], [2, { model: 101, values: [0.5, 0.5] }], [3, { model: 80, values: [0.5, 0.3] }]], E = require('../web/edits.js');
+for (const six of [false, true]) test('hold footswitches are put on, moved and taken off' + (six ? ', with snapshots 4 to 6' : ''), () => {
+  const start = six ? F.preset({ blocks: ASG }) : X.dropIdle(F.preset({ blocks: ASG }), C), p = P.open(start.slice()), held = P.open(start.slice()), n = p.snapCount(), step = t => { assert.equal(p.slotsOutOfStep(), false, t); assert.equal(E.badSwitches(p), null, t); assert.ok(E.onlySwitches(P, held, p, p.current()), t + ': nothing else changed'); };
+  p.setMidiBlock(2, 20); step('a block'); p.setMidiParam(1, 1, 24, 0.25, 0.9); step('a knob');
+  const q = P.open(p.raw()); for (let v = 0; v < n; v++) assert.equal(q.paramIn(1, 1, v), 0.25, 'its own value in snapshot ' + (v + 1));
+  assert.deepEqual(q.midiSwitches().map(x => [x.cc, x.type, x.grid, x.param]), [[20, 'block', 2, null], [24, 'param', 1, 1]]); assert.deepEqual(E.switchesDiffer(q, held), ['CC 20', 'CC 24']);
+  p.setMidiBlock(2, 22); step('moved'); assert.deepEqual(p.midiSwitches().map(x => x.cc), [22, 24]);
+  const s1 = p.controllers()['1:1'].slot; p.setMidiParam(1, 1, 21, 0, 0.5); step('knob moved'); assert.equal(p.controllers()['1:1'].slot, s1); assert.equal(p.controllers()['1:1'].max, 0.5);
+  p.setMidiBlock(2, null); p.setMidiParam(1, 1, null); step('off'); assert.deepEqual(p.midiSwitches(), []); assert.equal(p.paramIn(1, 1, 0), 0.25); assert.deepEqual(E.switchesDiffer(p, held), []);
+  p.setSnapControl(1, 2, true, 0, 1); assert.throws(() => p.setMidiParam(1, 2, 20, 0, 1), /snapshots/);
+});
+test('labels of the footswitches are told apart, and nothing else passes for one', () => {
+  const held = P.open(F.preset({ blocks: ASG, edit: p => { p.setFootswitch(1, 0, { name: 'One' }); p.setFootswitch(2, 0, { name: 'Two' }); p.setFootswitch(3, 4, { name: 'Three' }); } })), now = P.open(held.raw());
+  now.setSwitchLabel(0, 'BOOST'); now.setSwitchLabel(4, 'Lead 2'); assert.ok(E.onlySwitches(P, held, now, 0)); assert.deepEqual(E.switchesDiffer(held, now), ['FS1', 'FS5']); assert.equal(E.badSwitches(now), null);
+  const other = P.open(now.raw()); other.setParam(1, 0, 0.9, 0); assert.ok(!E.onlySwitches(P, held, other, 0)); const nm = P.open(now.raw()); nm.setSnapshotName(1, 'X'); assert.ok(!E.onlySwitches(P, held, nm, 0));
+  const twice = P.open(held.raw()), l = C.get(C.get(twice.sec, 3), 8).a[0].a; C.set(l[1], 10, { t: 'int', v: C.plain(C.get(l[0], 10)), f: null }); assert.match(E.badSwitches(twice), /FS1/);
+});
+test('a whole preset gets out only as the one that was let through', () => {
+  const U = require('../web/podgo-usb.js').PODGOUSB, a = F.preset(), b = a.slice(), m = x => new Map([[0x6e, x]]); b[200] ^= 1;
+  assert.ok(U.lookOk(6, 0x15, m(a.slice()), true, a)); assert.ok(!U.lookOk(6, 0x15, m(b), true, a)); assert.ok(!U.lookOk(6, 0x15, m(a), true)); assert.ok(!U.lookOk(6, 0x15, m(a), false, a)); assert.ok(!U.lookOk(2, 0x15, m(a), true, a)); assert.ok(!U.lookOk(6, 0x46, m(a), true, a));
+});
+test('names of the hold footswitches are kept by slot and preset name', () => {
+  const at = (slot, name) => ({ list: 0, slot, name }), none = ['', '', '', '', ''], s = X.holdPut({}, at(5, 'Lead '), ['BOOST', 'caf\u00e9', 'x'.repeat(30), 7]);
+  assert.deepEqual(X.holdFind(s, at(5, 'Lead')), ['BOOST', 'caf', 'x'.repeat(16), '', '']);
+  assert.deepEqual(X.holdFind(s, at(9, 'Lead'))[0], 'BOOST', 'moved'); assert.deepEqual(X.holdFind(s, at(5, 'Other')), none, 'another preset in the slot');
+  assert.deepEqual(X.holdFind(X.holdPut(s, at(8, 'Lead'), ['B']), at(9, 'Lead')), none, 'two of that name: not guessed');
+  const gone = X.holdPut(s, at(5, 'Lead'), none); assert.deepEqual(X.holdFind(gone, at(5, 'Lead')), none); assert.equal(X.holdFind(s, at(5, 'Lead'))[0], 'BOOST');
+  assert.deepEqual(X.holdFind(X.holdPut({}, at(3, 'New Preset'), ['A']), at(4, 'New Preset')), none); assert.deepEqual(X.cleanLabels(null), none);
+});
